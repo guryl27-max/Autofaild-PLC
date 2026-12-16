@@ -1,190 +1,97 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>AutoField - Ferramentas PLC e IHM</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-alt: #273549;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
-      --success: #22c55e;
-      --danger: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding-bottom: 84px; }
-    header { background: #0b1120; padding: 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
-    header h1 { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
-    header span { font-size: 0.75rem; background: #1e293b; color: var(--success); padding: 4px 8px; border-radius: 6px; border: 1px solid #14532d; }
-    main { padding: 16px; max-width: 680px; margin: 0 auto; }
-    .screen { display: none; }
-    .screen.active { display: block; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    .card-title { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 12px; font-weight: 700; }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .preset-btn { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 600; }
-    .preset-btn:active { background: var(--accent-dark); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    input, textarea, select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; }
-    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
-    .result-box { background: #0b1120; border: 1px solid var(--accent-dark); border-radius: 10px; padding: 16px; text-align: center; margin-top: 10px; }
-    .result-label { font-size: 0.8rem; color: var(--muted); }
-    .result-value { font-size: 2rem; font-weight: 800; color: var(--accent); margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .code-box { background: #090d16; border: 1px solid var(--border); padding: 12px; border-radius: 8px; font-family: monospace; font-size: 0.82rem; color: #a5f3fc; margin-top: 10px; word-break: break-word; }
-    .btn-primary { width: 100%; background: var(--accent-dark); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; margin-top: 10px; }
-    .mb-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-    .mb-row:last-child { border-bottom: none; }
-    .mb-type { color: var(--muted); font-size: 0.82rem; }
-    .mb-val { font-family: monospace; font-weight: 700; color: var(--text); font-size: 0.98rem; }
-    .bits-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 10px; }
-    .bit-cell { background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 8px 2px; text-align: center; cursor: pointer; user-select: none; }
-    .bit-cell.on { background: #14532d; border-color: var(--success); color: #bbf7d0; }
-    .bit-idx { font-size: 0.65rem; color: var(--muted); display: block; }
-    .bit-state { font-weight: 800; font-size: 0.9rem; }
-    .fault-item { background: var(--card-alt); border-left: 4px solid var(--danger); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
-    .fault-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; cursor: pointer; }
-    .fault-code { font-weight: 800; color: #fca5a5; font-size: 1rem; }
-    .fault-brand { font-size: 0.72rem; background: #0f172a; padding: 3px 8px; border-radius: 6px; color: var(--accent); font-weight: 700; }
-    .fault-title { font-weight: 600; font-size: 0.95rem; cursor: pointer; }
-    .fault-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.88rem; line-height: 1.45; display: none; }
-    .fault-detail.open { display: block; }
-    .fault-detail ul { padding-left: 18px; margin: 6px 0 10px; color: #e2e8f0; }
-    .fault-detail p { margin-bottom: 10px; color: #cbd5e1; }
-    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); height: 68px; z-index: 20; }
-    .nav-btn { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 600; gap: 4px; cursor: pointer; }
-    .nav-btn.active { color: var(--accent); background: rgba(56, 189, 248, 0.08); }
-    .nav-icon { font-size: 1.25rem; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoField PLC/IHM</title>
+<style>
+body { background: #0f172a; color: #f8fafc; font-family: sans-serif; margin: 0; padding-bottom: 75px; }
+header { background: #0b1120; padding: 15px; border-bottom: 1px solid #334155; color: #38bdf8; font-weight: bold; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+header span { font-size: 12px; background: #1e293b; color: #22c55e; padding: 4px 8px; border-radius: 6px; border: 1px solid #14532d; }
+main { padding: 15px; max-width: 600px; margin: auto; }
+.screen { display: none; }
+.screen.active { display: block; }
+.card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+.title { font-size: 12px; color: #94a3b8; font-weight: bold; text-transform: uppercase; margin-bottom: 10px; }
+.row { display: flex; gap: 10px; margin-bottom: 10px; }
+.col { flex: 1; }
+label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+input, select, textarea { width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 6px; font-size: 15px; }
+button.btn { background: #0284c7; color: #fff; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 8px; }
+button.preset { background: #334155; color: #fff; border: none; padding: 7px 10px; border-radius: 6px; margin: 0 5px 8px 0; cursor: pointer; font-size: 12px; font-weight: bold; }
+.res { background: #0b1120; border: 1px solid #0284c7; padding: 15px; border-radius: 8px; text-align: center; font-size: 28px; font-weight: bold; color: #38bdf8; margin-top: 10px; }
+.code { background: #090d16; border: 1px solid #334155; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 12px; color: #a5f3fc; margin-top: 10px; word-break: break-all; }
+.mb-line { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #334155; font-size: 14px; }
+.bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-top: 10px; }
+.bit { background: #0f172a; border: 1px solid #334155; border-radius: 5px; padding: 6px 2px; text-align: center; cursor: pointer; font-size: 12px; }
+.bit.on { background: #14532d; border-color: #22c55e; color: #bbf7d0; font-weight: bold; }
+.fault { background: #273549; border-left: 4px solid #ef4444; padding: 12px; border-radius: 6px; margin-bottom: 10px; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid #334155; display: flex; height: 62px; z-index: 20; }
+nav button { flex: 1; background: none; border: none; color: #94a3b8; font-weight: bold; font-size: 14px; cursor: pointer; }
+nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+</style>
 </head>
 <body>
-  <header>
-    <h1>AutoField PLC/IHM</h1>
-    <span>MVP Offline</span>
-  </header>
-
-  <main>
-    <div id="screen-analog" class="screen active">
-      <div class="card">
-        <div class="card-title">Presets Rapidos de Entrada (RAW)</div>
-        <div class="presets">
-          <button type="button" class="preset-btn" onclick="setAnalogPreset(4, 20)">4-20 mA</button>
-          <button type="button" class="preset-btn" onclick="setAnalogPreset(0, 10)">0-10 V</button>
-          <button type="button" class="preset-btn" onclick="setAnalogPreset(0, 4000)">0-4000 (12-bit)</button>
-          <button type="button" class="preset-btn" onclick="setAnalogPreset(0, 16384)">0-16384 (14-bit)</button>
-          <button type="button" class="preset-btn" onclick="setAnalogPreset(0, 27648)">0-27648 (Siemens)</button>
-        </div>
-        <div class="grid-2">
-          <div><label>Raw Minimo</label><input type="number" id="rawMin" value="4" step="any" oninput="calcAnalog()"></div>
-          <div><label>Raw Maximo</label><input type="number" id="rawMax" value="20" step="any" oninput="calcAnalog()"></div>
-        </div>
-        <div class="grid-2">
-          <div><label>Engenharia Minimo</label><input type="number" id="engMin" value="0" step="any" oninput="calcAnalog()"></div>
-          <div><label>Engenharia Maximo</label><input type="number" id="engMax" value="100" step="any" oninput="calcAnalog()"></div>
-        </div>
-        <div class="grid-2">
-          <div><label>Valor Lido Atual (RAW)</label><input type="number" id="rawVal" value="12" step="any" oninput="calcAnalog()"></div>
-          <div><label>Unidade (bar, C, Hz)</label><input type="text" id="engUnit" value="bar" oninput="calcAnalog()"></div>
-        </div>
-        <div class="result-box">
-          <div class="result-label">VALOR DE ENGENHARIA CALCULADO</div>
-          <div class="result-value" id="analogResult">50.00 bar</div>
-        </div>
-        <div class="code-box" id="plcFormula"></div>
-        <button type="button" class="btn-primary" onclick="copyFormula()">Copiar Formula ST para PLC</button>
-      </div>
-    </div>
-
-    <div id="screen-modbus" class="screen">
-      <div class="card">
-        <div class="card-title">2 Registradores Modbus (16-bit cada)</div>
-        <div class="grid-2">
-          <div><label>Reg 1 (Word Alta / Decimal)</label><input type="number" id="reg1" value="17000" min="0" max="65535" oninput="calcModbus()"></div>
-          <div><label>Reg 2 (Word Baixa / Decimal)</label><input type="number" id="reg2" value="0" min="0" max="65535" oninput="calcModbus()"></div>
-        </div>
-        <div class="mb-row"><span class="mb-type">Hexadecimal (32-bit)</span><span class="mb-val" id="mbHex">0x42680000</span></div>
-        <div class="mb-row"><span class="mb-type">UINT16 (Reg 1 / Reg 2)</span><span class="mb-val" id="mbUint16">17000 / 0</span></div>
-        <div class="mb-row"><span class="mb-type">INT16 com sinal (Reg 1)</span><span class="mb-val" id="mbInt16">17000</span></div>
-        <div class="mb-row"><span class="mb-type">FLOAT32 Big Endian (AB CD)</span><span class="mb-val" id="mbFloatBE">58.0000</span></div>
-        <div class="mb-row"><span class="mb-type">FLOAT32 Word Swap (CD AB)</span><span class="mb-val" id="mbFloatWS">0.0000</span></div>
-        <div class="mb-row"><span class="mb-type">FLOAT32 Byte Swap (BA DC)</span><span class="mb-val" id="mbFloatBS">0.0000</span></div>
-        <div class="mb-row"><span class="mb-type">INT32 Big Endian (AB CD)</span><span class="mb-val" id="mbInt32BE">1114112000</span></div>
-        <div class="mb-row"><span class="mb-type">INT32 Word Swap (CD AB)</span><span class="mb-val" id="mbInt32WS">17000</span></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Mascara de Bits (Reg 1 - Toque para alternar)</div>
-        <div class="bits-grid" id="bitsGrid"></div>
-      </div>
-    </div>
-
-    <div id="screen-faults" class="screen">
-      <div class="card">
-        <div class="card-title">Busca Rapida de Falhas (Offline)</div>
-        <div class="grid-2">
-          <div>
-            <label>Fabricante</label>
-            <select id="brandFilter" onchange="renderFaults()">
-              <option value="ALL">Todos</option>
-              <option value="WEG">WEG (CFW)</option>
-              <option value="Danfoss">Danfoss (VLT/FC)</option>
-              <option value="Siemens">Siemens (G120)</option>
-              <option value="Delta">Delta (MS300/VFD)</option>
-            </select>
-          </div>
-          <div>
+<header>AutoField PLC / IHM <span>v1.1 Online</span></header>
+<main>
 <div id="tab-analog" class="screen active">
   <div class="card">
-    <button class="preset" onclick="setP(4,20)">4-20mA</button>
-    <button class="preset" onclick="setP(0,10)">0-10V</button>
-    <button class="preset" onclick="setP(0,27648)">0-27648 Siemens</button>
-    <button class="preset" onclick="setP(0,4000)">0-4000</button>
-    <div class="row"><div class="col"><label>Raw Min</label><input id="rMin" type="number" value="4" oninput="cAn()"></div><div class="col"><label>Raw Max</label><input id="rMax" type="number" value="20" oninput="cAn()"></div></div>
-    <div class="row"><div class="col"><label>Eng Min</label><input id="eMin" type="number" value="0" oninput="cAn()"></div><div class="col"><label>Eng Max</label><input id="eMax" type="number" value="100" oninput="cAn()"></div></div>
-    <div class="row"><div class="col"><label>Leitura RAW</label><input id="rVal" type="number" value="12" oninput="cAn()"></div><div class="col"><label>Unidade</label><input id="uVal" type="text" value="bar" oninput="cAn()"></div></div>
+    <div class="title">Presets Rapidos (RAW)</div>
+    <button type="button" class="preset" onclick="setP(4,20)">4-20 mA</button>
+    <button type="button" class="preset" onclick="setP(0,10)">0-10 V</button>
+    <button type="button" class="preset" onclick="setP(0,27648)">0-27648 Siemens</button>
+    <button type="button" class="preset" onclick="setP(0,4000)">0-4000</button>
+    <button type="button" class="preset" onclick="setP(0,16384)">0-16384</button>
+    <div class="row"><div class="col"><label>Raw Min</label><input id="rMin" type="number" value="4" step="any" oninput="cAn()"></div><div class="col"><label>Raw Max</label><input id="rMax" type="number" value="20" step="any" oninput="cAn()"></div></div>
+    <div class="row"><div class="col"><label>Eng Min</label><input id="eMin" type="number" value="0" step="any" oninput="cAn()"></div><div class="col"><label>Eng Max</label><input id="eMax" type="number" value="100" step="any" oninput="cAn()"></div></div>
+    <div class="row"><div class="col"><label>Leitura RAW</label><input id="rVal" type="number" value="12" step="any" oninput="cAn()"></div><div class="col"><label>Unidade</label><input id="uVal" type="text" value="bar" oninput="cAn()"></div></div>
     <div class="res" id="anRes">50.00 bar</div>
+    <div class="code" id="stCode"></div>
+    <button type="button" class="btn" onclick="cpSt()">Copiar Formula ST para PLC</button>
   </div>
 </div>
 
 <div id="tab-modbus" class="screen">
   <div class="card">
+    <div class="title">Registradores Modbus (16-bit)</div>
     <div class="row"><div class="col"><label>Reg 1 (Decimal)</label><input id="rg1" type="number" value="17000" oninput="cMb()"></div><div class="col"><label>Reg 2 (Decimal)</label><input id="rg2" type="number" value="0" oninput="cMb()"></div></div>
     <div class="mb-line"><span>Hex 32-bit:</span><strong id="mHex"></strong></div>
+    <div class="mb-line"><span>INT16 (Reg 1):</span><strong id="mI16"></strong></div>
     <div class="mb-line"><span>FLOAT32 (AB CD):</span><strong id="mF1"></strong></div>
-    <div class="mb-line"><span>FLOAT32 Swap (CD AB):</span><strong id="mF2"></strong></div>
+    <div class="mb-line"><span>FLOAT32 Word Swap (CD AB):</span><strong id="mF2"></strong></div>
     <div class="mb-line"><span>INT32 (AB CD):</span><strong id="mI1"></strong></div>
-    <div class="mb-line"><span>INT32 Swap (CD AB):</span><strong id="mI2"></strong></div>
+    <div class="mb-line"><span>INT32 Word Swap (CD AB):</span><strong id="mI2"></strong></div>
+  </div>
+  <div class="card">
+    <div class="title">Bits do Reg 1 (Clique para alternar)</div>
+    <div class="bits" id="bGrid"></div>
   </div>
 </div>
 
 <div id="tab-faults" class="screen">
   <div class="card">
-    <label>Buscar Falha (ex: F0070, Alarm 13, sobrecorrente)</label>
-    <input id="fSearch" type="text" placeholder="Digite o codigo..." oninput="rFl()">
+    <label>Buscar Falha (ex: F0070, Alarm 13, Delta, Siemens)</label>
+    <input id="fSearch" type="text" placeholder="Digite o codigo ou marca..." oninput="rFl()">
   </div>
   <div id="fList"></div>
 </div>
 </main>
 <nav>
-  <button class="active" onclick="go('analog',this)">Analógica</button>
-  <button onclick="go('modbus',this)">Modbus</button>
-  <button onclick="go('faults',this)">Falhas</button>
+  <button type="button" class="active" onclick="go('analog',this)">Analógica</button>
+  <button type="button" onclick="go('modbus',this)">Modbus</button>
+  <button type="button" class="active-off" onclick="go('faults',this)">Falhas</button>
 </nav>
 <script>
-function go(t,b){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.getElementById('tab-'+t).classList.add('active');b.classList.add('active');}
+function go(t,b){document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active');});document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('active');});document.getElementById('tab-'+t).classList.add('active');b.classList.add('active');}
 function setP(a,b){document.getElementById('rMin').value=a;document.getElementById('rMax').value=b;document.getElementById('rVal').value=(a+b)/2;cAn();}
-function cAn(){var a=+rMin.value,b=+rMax.value,c=+eMin.value,d=+eMax.value,v=+rVal.value;anRes.innerText=(b===a?'Erro':(((v-a)*(d-c)/(b-a))+c).toFixed(2)+' '+uVal.value);}
-function flt(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(0,b0);w.setUint8(1,b1);w.setUint8(2,b2);w.setUint8(3,b3);var x=w.getFloat32(0,false);return isNaN(x)?'NaN':x.toPrecision(5);}
+function cAn(){var a=parseFloat(document.getElementById('rMin').value)||0,b=parseFloat(document.getElementById('rMax').value)||0,c=parseFloat(document.getElementById('eMin').value)||0,d=parseFloat(document.getElementById('eMax').value)||0,v=parseFloat(document.getElementById('rVal').value)||0,u=document.getElementById('uVal').value||'';if(b===a){document.getElementById('anRes').innerText='Erro';return;}var r=((v-a)*(d-c)/(b-a))+c;document.getElementById('anRes').innerText=r.toFixed(2)+' '+u;document.getElementById('stCode').innerText='OUT_ENG := ((IN_RAW - '+a+') * ('+d+' - '+c+') / ('+b+' - '+a+')) + '+c+';';}
+function cpSt(){navigator.clipboard.writeText(document.getElementById('stCode').innerText);alert('Formula copiada!');}
+function flt(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(0,b0);w.setUint8(1,b1);w.setUint8(2,b2);w.setUint8(3,b3);var x=w.getFloat32(0,false);return isNaN(x)?'NaN':x.toPrecision(6);}
 function i32(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(0,b0);w.setUint8(1,b1);w.setUint8(2,b2);w.setUint8(3,b3);return w.getInt32(0,false);}
-function cMb(){var x=Math.max(0,Math.min(65535,+rg1.value||0)),y=Math.max(0,Math.min(65535,+rg2.value||0)),A=x>>8,B=x&255,C=y>>8,D=y&255;mHex.innerText='0x'+[A,B,C,D].map(z=>z.toString(16).padStart(2,'0').toUpperCase()).join('');mF1.innerText=flt(A,B,C,D);mF2.innerText=flt(C,D,A,B);mI1.innerText=i32(A,B,C,D);mI2.innerText=i32(C,D,A,B);}
+function cMb(){var x=Math.max(0,Math.min(65535,parseInt(document.getElementById('rg1').value,10)||0)),y=Math.max(0,Math.min(65535,parseInt(document.getElementById('rg2').value,10)||0)),A=(x>>8)&255,B=x&255,C=(y>>8)&255,D=y&255;document.getElementById('mHex').innerText='0x'+[A,B,C,D].map(function(z){return z.toString(16).padStart(2,'0').toUpperCase();}).join('');document.getElementById('mI16').innerText=(x>32767?x-65536:x);document.getElementById('mF1').innerText=flt(A,B,C,D);document.getElementById('mF2').innerText=flt(C,D,A,B);document.getElementById('mI1').innerText=i32(A,B,C,D);document.getElementById('mI2').innerText=i32(C,D,A,B);rBits(x);}
+function rBits(v){var g=document.getElementById('bGrid');g.innerHTML='';for(var i=15;i>=0;i--){(function(b){var on=(v&(1<<b))!==0,el=document.createElement('div');el.className='bit'+(on?' on':'');el.innerText='B'+b+'\n'+(on?'1':'0');el.onclick=function(){document.getElementById('rg1').value=v^(1<<b);cMb();};g.appendChild(el);})(i);}}
 var db=[{c:'WEG F0070',t:'Sobrecorrente / Curto na saida',d:'Checar curto U-V-W, isolacao do motor e rampa P0100.'},{c:'WEG F0021',t:'Subtensao Barramento CC',d:'Medir fases L1-L2-L3 na entrada e conferir P0296.'},{c:'Danfoss Alarm 13',t:'Sobrecorrente',d:'Checar travamento mecanico, dados motor (1-2*) e rampa (3-41).'},{c:'Siemens F07801',t:'Sobrecorrente do Motor',d:'Conferir continuidade dos cabos, p0305 e p0640.'},{c:'Delta ocA/ocd/ocn',t:'Sobrecorrente',d:'Ajustar aceleracao (01-12) ou desaceleracao (01-13).'}];
-function rFl(){var q=fSearch.value.toLowerCase();fList.innerHTML='';db.filter(x=>(x.c+x.t).toLowerCase().includes(q)).forEach(x=>{var d=document.createElement('div');d.className='fault';d.innerHTML='<strong>'+x.c+' - '+x.t+'</strong><p style="font-size:13px;color:#cbd5e1;margin:6px 0 0">'+x.d+'</p>';fList.appendChild(d);});}
+function rFl(){var q=document.getElementById('fSearch').value.toLowerCase(),l=document.getElementById('fList');l.innerHTML='';db.filter(function(x){return(x.c+' '+x.t+' '+x.d).toLowerCase().indexOf(q)!==-1;}).forEach(function(x){var d=document.createElement('div');d.className='fault';d.innerHTML='<strong>'+x.c+' - '+x.t+'</strong><p style="font-size:13px;color:#cbd5e1;margin:6px 0 0">'+x.d+'</p>';l.appendChild(d);});}
 cAn();cMb();rFl();
 </script>
 </body>
