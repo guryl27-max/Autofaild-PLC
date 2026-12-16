@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f172a">
 <title>AutoField v1.2 - PLC & IHM</title>
+  <link rel="manifest" href="manifest.json">
+
 <style>
 body { background: #0f172a; color: #f8fafc; font-family: sans-serif; margin: 0; padding-bottom: 78px; }
 header { background: #0b1120; padding: 15px; border-bottom: 1px solid #334155; color: #38bdf8; font-weight: bold; font-size: 18px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
@@ -116,6 +118,7 @@ function rFl(){var br=document.getElementById('bFilter').value,q=document.getEle
 function tg(id){document.getElementById('b_'+id).classList.toggle('open');}
 function sv(id,v){localStorage.setItem('n_'+id,v);}
 cAn();cMb();rFl();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
