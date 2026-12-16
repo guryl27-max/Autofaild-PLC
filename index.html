@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f172a">
-<title>AutoField v1.4 - PLC & IHM</title>
+<title>AutoField v1.5 - PLC & IHM</title>
 <link rel="manifest" href="manifest.json">
 <style>
 body { background: #0f172a; color: #f8fafc; font-family: sans-serif; margin: 0; padding-bottom: 78px; }
@@ -15,12 +15,13 @@ main { padding: 15px; max-width: 620px; margin: auto; }
 .screen.active { display: block; }
 .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
 .title { font-size: 12px; color: #94a3b8; font-weight: bold; text-transform: uppercase; margin-bottom: 10px; }
-.row { display: flex; gap: 10px; margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
 .col { flex: 1; }
 label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-input, select, textarea { width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 6px; font-size: 15px; }
-button.btn { background: #0284c7; color: #fff; border: none; padding: 11px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 14px; }
-button.btn-green { background: #15803d; color: #fff; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 14px; }
+input, select, textarea { width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 6px; font-size: 14px; }
+button.btn { background: #0284c7; color: #fff; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 6px; font-size: 13px; }
+button.btn-green { background: #15803d; color: #fff; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; font-size: 13px; }
+button.btn-gray { background: #334155; color: #fff; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; font-size: 13px; }
 button.preset { background: #334155; color: #fff; border: none; padding: 7px 9px; border-radius: 6px; margin: 0 4px 7px 0; cursor: pointer; font-size: 12px; font-weight: bold; }
 .res { background: #0b1120; border: 1px solid #0284c7; padding: 14px; border-radius: 8px; text-align: center; font-size: 26px; font-weight: bold; color: #38bdf8; margin-top: 10px; }
 .sub-res { font-size: 13px; color: #94a3b8; margin-top: 4px; font-weight: normal; }
@@ -41,13 +42,14 @@ button.preset { background: #334155; color: #fff; border: none; padding: 7px 9px
 .f-badge { background: #0f172a; color: #38bdf8; font-size: 11px; padding: 3px 7px; border-radius: 4px; font-weight: bold; }
 .f-body { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid #334155; font-size: 13px; line-height: 1.45; color: #e2e8f0; }
 .f-body.open { display: block; }
+.panel-box { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #334155; }
 nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid #334155; display: flex; height: 62px; z-index: 20; }
 nav button { flex: 1; background: none; border: none; color: #94a3b8; font-weight: bold; font-size: 12px; cursor: pointer; padding: 4px; }
 nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 </style>
 </head>
 <body>
-<header>AutoField PLC / IHM <span>v1.4 Offline</span></header>
+<header>AutoField PLC / IHM <span>v1.5 Offline</span></header>
 <main>
 <div id="tab-analog" class="screen active">
   <div class="card">
@@ -109,18 +111,36 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 <div id="tab-faults" class="screen">
   <div class="card">
     <div class="row">
-      <div class="col"><label>Fabricante</label><select id="bFilter" onchange="rFl()"><option value="ALL">Todas as Marcas</option><option value="WEG">WEG</option><option value="Delta">Delta</option><option value="LS">LS Electric</option><option value="Siemens">Siemens</option><option value="Danfoss">Danfoss</option><option value="Propria">Minhas Falhas</option></select></div>
+      <div class="col"><label>Fabricante / Maquina</label><select id="bFilter" onchange="rFl()"></select></div>
       <div class="col"><label>Codigo / Palavra</label><input id="fSearch" type="text" placeholder="Buscar..." oninput="rFl()"></div>
     </div>
-    <button type="button" class="btn-green" onclick="toggleAddFault()">+ Cadastrar Nova Falha no Aparelho</button>
-    <div id="addFaultBox" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #334155;">
+    <div class="row" style="margin-bottom:0">
+      <div class="col"><button type="button" class="btn-green" onclick="toggleBox('addFaultBox')">+ 1 Falha</button></div>
+      <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('batchBox')">Importar Lote</button></div>
+      <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('backupBox')">Backup</button></div>
+    </div>
+
+    <div id="addFaultBox" class="panel-box">
       <div class="row">
-        <div class="col"><label>Marca</label><input id="nfBrand" type="text" placeholder="Ex: Delta, WEG, Propria" value="Propria"></div>
-        <div class="col"><label>Codigo</label><input id="nfCode" type="text" placeholder="Ex: E-04 ou F0051"></div>
+        <div class="col"><label>Marca ou Maquina</label><input id="nfBrand" type="text" placeholder="Ex: Extrusora 01, WEG" value="Propria"></div>
+        <div class="col"><label>Codigo</label><input id="nfCode" type="text" placeholder="Ex: E-04"></div>
       </div>
-      <label>Titulo da Falha</label><input id="nfTitle" type="text" placeholder="Ex: Falha sensor nivel tanque" style="margin-bottom:8px">
-      <label>Solucao / Checklist</label><textarea id="nfDesc" rows="2" placeholder="O que verificar ou ajustar..."></textarea>
-      <button type="button" class="btn" onclick="saveNewFault()">Salvar Falha na Memoria</button>
+      <label>Titulo da Falha</label><input id="nfTitle" type="text" placeholder="Ex: Falha sensor nivel" style="margin-bottom:8px">
+      <label>Solucao / Checklist</label><textarea id="nfDesc" rows="2" placeholder="O que verificar..."></textarea>
+      <button type="button" class="btn" onclick="saveNewFault()">Salvar Falha</button>
+    </div>
+
+    <div id="batchBox" class="panel-box">
+      <label>Cole varias linhas (1 por linha) no formato: <strong>Marca | Codigo | Titulo | Solucao</strong> ou cole um JSON:</label>
+      <textarea id="batchInput" rows="4" placeholder="Exemplo:&#10;Embaladora | A01 | Porta Aberta | Checar sensor magnetico S1&#10;Embaladora | A02 | Falha Temperatura | Conferir SSR e termopar J"></textarea>
+      <button type="button" class="btn" onclick="importBatch()">Importar Todas de Uma Vez</button>
+    </div>
+
+    <div id="backupBox" class="panel-box">
+      <div class="row" style="margin-bottom:0">
+        <div class="col"><button type="button" class="btn" onclick="exportBackup()">Baixar Backup (.json)</button></div>
+        <div class="col"><button type="button" class="btn-gray" onclick="document.getElementById('fileImp').click()">Restaurar Arquivo</button><input type="file" id="fileImp" accept=".json" style="display:none" onchange="importFile(event)"></div>
+      </div>
     </div>
   </div>
   <div id="fList"></div>
@@ -130,7 +150,7 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
   <button type="button" class="active" onclick="go('analog',this)">Analógica</button>
   <button type="button" onclick="go('modbus',this)">Modbus</button>
   <button type="button" onclick="go('elec',this)">Elétrica/DIP</button>
-  <button type="button" class="active-off" onclick="go('faults',this)">Falhas</button>
+  <button type="button" onclick="go('faults',this)">Falhas</button>
 </nav>
 <script>
 function go(t,b){document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active');});document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('active');});document.getElementById('tab-'+t).classList.add('active');b.classList.add('active');}
@@ -146,20 +166,16 @@ function setDipFromAddr(){var val=Math.max(0,Math.min(255,parseInt(document.getE
 var baseDb=[
 {id:'w70',b:'WEG',c:'F0070',t:'Sobrecorrente / Curto na Saida',d:'Checar curto U-V-W ou terra, isolacao do motor e aumentar rampa P0100.',p:'P0100, P0135, P0156'},
 {id:'w21',b:'WEG',c:'F0021',t:'Subtensao Barramento CC',d:'Medir fases L1-L2-L3 na entrada durante partida e conferir tensao nominal em P0296.',p:'P0296, P0004'},
-{id:'w72',b:'WEG',c:'F0072',t:'Sobrecarga no Motor (Ixt)',d:'Motor operando acima da corrente nominal por tempo prolongado. Checar ventilacao e carga mecanica.',p:'P0156, P0157, P0158'},
 {id:'d_oc',b:'Delta',c:'ocA / ocd / ocn',t:'Sobrecorrente (Acel / Desacel / Regime)',d:'ocA: aumentar aceleracao (01-12). ocd: aumentar desaceleracao (01-13) ou usar resistor frenagem.',p:'01-12, 01-13, 06-03'},
 {id:'d_comm',b:'Delta',c:'Comm Error (IHM DOP)',t:'Falha de Comunicacao Serial/Ethernet',d:'Conferir baud rate, paridade (8,N,1 ou 7,E,1), ID do escravo e terminador RS-485 (120 ohms).',p:'09-00 a 09-04'},
 {id:'ls_oc',b:'LS',c:'OCT / OLT',t:'Sobrecorrente / Sobrecarga (iG5A / S100)',d:'Verificar travamento no eixo, curto nos cabos de potencia e rampa ACC/DEC.',p:'ACC, DEC, I-Limit'},
-{id:'ls_eth',b:'LS',c:'Erro Rede (XGB)',t:'Timeout de Rede CLP LS Electric',d:'Conferir cabo blindado, aterramento da malha em apenas um lado e endereco do no na rede.',p:'XG5000 / XG-PD'},
 {id:'s_7801',b:'Siemens',c:'F07801',t:'Sobrecorrente do Motor (G120)',d:'Checar continuidade das 3 fases, limite p0640, corrente nominal p0305 e rampa p1120.',p:'p0305, p0640, p1120'},
 {id:'dn_13',b:'Danfoss',c:'Alarm 13',t:'Sobrecorrente (VLT / FC)',d:'Girar eixo manualmente para checar travamento, conferir dados do motor (1-2*) e rodar AMA.',p:'1-20 a 1-25, 3-41'}
 ];
 function getAllFaults(){var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]');return custom.concat(baseDb);}
-function toggleAddFault(){var box=document.getElementById('addFaultBox');box.style.display=(box.style.display==='none'?'block':'none');}
-function saveNewFault(){var b=document.getElementById('nfBrand').value.trim()||'Propria',c=document.getElementById('nfCode').value.trim(),t=document.getElementById('nfTitle').value.trim(),d=document.getElementById('nfDesc').value.trim();if(!c||!t){alert('Preencha Codigo e Titulo.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]');custom.unshift({id:'cust_'+Date.now(),b:b,c:c,t:t,d:d||'Sem descricao adicional.',p:'Personalizada',isCustom:true});localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('nfCode').value='';document.getElementById('nfTitle').value='';document.getElementById('nfDesc').value='';toggleAddFault();rFl();}
-function rFl(){var br=document.getElementById('bFilter').value,q=document.getElementById('fSearch').value.toLowerCase(),l=document.getElementById('fList');l.innerHTML='';getAllFaults().filter(function(x){var matchB=(br==='ALL')||(br==='Propria'&&x.isCustom)||(x.b===br);return matchB&&(x.c+' '+x.t+' '+x.d).toLowerCase().indexOf(q)!==-1;}).forEach(function(x){var d=document.createElement('div');d.className='fault'+(x.isCustom?' custom':'');var head=document.createElement('div');head.className='f-head';var tEl=document.createElement('strong');tEl.innerText=x.c+' - '+x.t;var bEl=document.createElement('span');bEl.className='f-badge';bEl.innerText=x.b+' ▼';head.appendChild(tEl);head.appendChild(bEl);var body=document.createElement('div');body.className='f-body';var p1=document.createElement('p');p1.innerText=x.d;var p2=document.createElement('p');p2.style.color='#a5f3fc';p2.style.marginTop='6px';p2.innerText='Parametros: '+x.p;var lbl=document.createElement('label');lbl.style.marginTop='8px';lbl.innerText='Minhas Notas (salvo no aparelho):';var ta=document.createElement('textarea');ta.rows=2;ta.placeholder='Anote seu macete aqui...';ta.value=localStorage.getItem('n_'+x.id)||'';ta.oninput=function(){localStorage.setItem('n_'+x.id,ta.value);};body.appendChild(p1);body.appendChild(p2);body.appendChild(lbl);body.appendChild(ta);head.onclick=function(){body.classList.toggle('open');};d.appendChild(head);d.appendChild(body);l.appendChild(d);});}
-cAn();cMb();cMot();setDipFromAddr();rFl();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
-</script>
-</body>
-</html>
+function toggleBox(id){['addFaultBox','batchBox','backupBox'].forEach(function(x){var el=document.getElementById(x);el.style.display=(x===id&&el.style.display!=='block')?'block':'none';});}
+function updateBrandSelect(){var sel=document.getElementById('bFilter'),cur=sel.value,brands={};getAllFaults().forEach(function(x){brands[x.b]=true;});sel.innerHTML='<option value="ALL">Todas as Marcas/Maquinas</option>';Object.keys(brands).sort().forEach(function(b){var opt=document.createElement('option');opt.value=b;opt.innerText=b;if(b===cur)opt.selected=true;sel.appendChild(opt);});}
+function saveNewFault(){var b=document.getElementById('nfBrand').value.trim()||'Propria',c=document.getElementById('nfCode').value.trim(),t=document.getElementById('nfTitle').value.trim(),d=document.getElementById('nfDesc').value.trim();if(!c||!t){alert('Preencha Codigo e Titulo.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]');custom.unshift({id:'cust_'+Date.now(),b:b,c:c,t:t,d:d||'Sem descricao.',p:'Personalizada',isCustom:true});localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('nfCode').value='';document.getElementById('nfTitle').value='';document.getElementById('nfDesc').value='';toggleBox('addFaultBox');updateBrandSelect();rFl();}
+function importBatch(){var raw=document.getElementById('batchInput').value.trim();if(!raw){alert('Cole os dados primeiro.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]'),added=0;if(raw.startsWith('[')){try{var arr=JSON.parse(raw);arr.forEach(function(it,idx){if(it.c&&it.t){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:it.b||'Importada',c:it.c,t:it.t,d:it.d||'',p:it.p||'Lote',isCustom:true});added++;}});}catch(e){alert('JSON invalido.');return;}}else{raw.split('\n').forEach(function(line,idx){var parts=line.split('|').map(function(s){return s.trim();});if(parts.length>=3&&parts[1]&&parts[2]){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:parts[0]||'Importada',c:parts[1],t:parts[2],d:parts[3]||'',p:parts[4]||'Lote',isCustom:true});added++;}});}localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('batchInput').value='';toggleBox('batchBox');updateBrandSelect();rFl();alert(added+' falhas importadas com sucesso!');}
+function exportBackup(){var notes={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.startsWith('n_'))notes[k]=localStorage.getItem(k);}var data={custom_faults:JSON.parse(localStorage.getItem('custom_faults')||'[]'),notes:notes};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='autofield-backup.json';a.click();}
+function importFile(ev){var file=ev.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(data.custom_faults)localStorage.setItem('custom_faults',JSON.stringify(data.custom_faults));if(data.notes)Object.keys(data.notes).forEach(function(k){localStorage.setItem(k,data.notes[k]);});updateBrandSelect();rFl();alert('Backup restaurado com sucesso!');}catch(err){alert('Arquivo de backup invalido.');}};reader.readAsText(file);}
