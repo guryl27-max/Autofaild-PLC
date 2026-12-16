@@ -179,3 +179,60 @@ function saveNewFault(){var b=document.getElementById('nfBrand').value.trim()||'
 function importBatch(){var raw=document.getElementById('batchInput').value.trim();if(!raw){alert('Cole os dados primeiro.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]'),added=0;if(raw.startsWith('[')){try{var arr=JSON.parse(raw);arr.forEach(function(it,idx){if(it.c&&it.t){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:it.b||'Importada',c:it.c,t:it.t,d:it.d||'',p:it.p||'Lote',isCustom:true});added++;}});}catch(e){alert('JSON invalido.');return;}}else{raw.split('\n').forEach(function(line,idx){var parts=line.split('|').map(function(s){return s.trim();});if(parts.length>=3&&parts[1]&&parts[2]){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:parts[0]||'Importada',c:parts[1],t:parts[2],d:parts[3]||'',p:parts[4]||'Lote',isCustom:true});added++;}});}localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('batchInput').value='';toggleBox('batchBox');updateBrandSelect();rFl();alert(added+' falhas importadas com sucesso!');}
 function exportBackup(){var notes={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.startsWith('n_'))notes[k]=localStorage.getItem(k);}var data={custom_faults:JSON.parse(localStorage.getItem('custom_faults')||'[]'),notes:notes};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='autofield-backup.json';a.click();}
 function importFile(ev){var file=ev.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(data.custom_faults)localStorage.setItem('custom_faults',JSON.stringify(data.custom_faults));if(data.notes)Object.keys(data.notes).forEach(function(k){localStorage.setItem(k,data.notes[k]);});updateBrandSelect();rFl();alert('Backup restaurado com sucesso!');}catch(err){alert('Arquivo de backup invalido.');}};reader.readAsText(file);}
+function rFl() {
+  var br = document.getElementById('bFilter').value;
+  var q = document.getElementById('fSearch').value.toLowerCase();
+  var l = document.getElementById('fList');
+  l.innerHTML = '';
+  getAllFaults().filter(function(x) {
+    return (br === 'ALL' || x.b === br) && (x.c + ' ' + x.t + ' ' + x.d).toLowerCase().indexOf(q) !== -1;
+  }).forEach(function(x) {
+    var d = document.createElement('div');
+    d.className = 'fault' + (x.isCustom ? ' custom' : '');
+    var head = document.createElement('div');
+    head.className = 'f-head';
+    var tEl = document.createElement('strong');
+    tEl.innerText = x.c + ' - ' + x.t;
+    var bEl = document.createElement('span');
+    bEl.className = 'f-badge';
+    bEl.innerText = x.b + ' ▼';
+    head.appendChild(tEl);
+    head.appendChild(bEl);
+    var body = document.createElement('div');
+    body.className = 'f-body';
+    var p1 = document.createElement('p');
+    p1.innerText = x.d;
+    var p2 = document.createElement('p');
+    p2.style.color = '#a5f3fc';
+    p2.style.marginTop = '6px';
+    p2.innerText = 'Parametros: ' + x.p;
+    var lbl = document.createElement('label');
+    lbl.style.marginTop = '8px';
+    lbl.innerText = 'Minhas Notas (salvo no aparelho):';
+    var ta = document.createElement('textarea');
+    ta.rows = 2;
+    ta.placeholder = 'Anote seu macete aqui...';
+    ta.value = localStorage.getItem('n_' + x.id) || '';
+    ta.oninput = function() { localStorage.setItem('n_' + x.id, ta.value); };
+    body.appendChild(p1);
+    body.appendChild(p2);
+    body.appendChild(lbl);
+    body.appendChild(ta);
+    head.onclick = function() { body.classList.toggle('open'); };
+    d.appendChild(head);
+    d.appendChild(body);
+    l.appendChild(d);
+  });
+}
+cAn();
+cMb();
+cMot();
+setDipFromAddr();
+updateBrandSelect();
+rFl();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
