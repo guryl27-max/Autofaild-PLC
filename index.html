@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f172a">
-<title>AutoField v1.2 - PLC & IHM</title>
-  <link rel="manifest" href="manifest.json">
-
+<title>AutoField v1.4 - PLC & IHM</title>
+<link rel="manifest" href="manifest.json">
 <style>
 body { background: #0f172a; color: #f8fafc; font-family: sans-serif; margin: 0; padding-bottom: 78px; }
 header { background: #0b1120; padding: 15px; border-bottom: 1px solid #334155; color: #38bdf8; font-weight: bold; font-size: 18px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
@@ -21,27 +20,34 @@ main { padding: 15px; max-width: 620px; margin: auto; }
 label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
 input, select, textarea { width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 6px; font-size: 15px; }
 button.btn { background: #0284c7; color: #fff; border: none; padding: 11px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 14px; }
+button.btn-green { background: #15803d; color: #fff; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 14px; }
 button.preset { background: #334155; color: #fff; border: none; padding: 7px 9px; border-radius: 6px; margin: 0 4px 7px 0; cursor: pointer; font-size: 12px; font-weight: bold; }
-button.preset:active { background: #0284c7; }
-.res { background: #0b1120; border: 1px solid #0284c7; padding: 14px; border-radius: 8px; text-align: center; font-size: 28px; font-weight: bold; color: #38bdf8; margin-top: 10px; }
+.res { background: #0b1120; border: 1px solid #0284c7; padding: 14px; border-radius: 8px; text-align: center; font-size: 26px; font-weight: bold; color: #38bdf8; margin-top: 10px; }
 .sub-res { font-size: 13px; color: #94a3b8; margin-top: 4px; font-weight: normal; }
 .code { background: #090d16; border: 1px solid #334155; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 12px; color: #a5f3fc; margin-top: 10px; word-break: break-all; }
 .mb-line { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #334155; font-size: 14px; }
 .bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-top: 10px; }
 .bit { background: #0f172a; border: 1px solid #334155; border-radius: 5px; padding: 6px 2px; text-align: center; cursor: pointer; font-size: 12px; user-select: none; }
 .bit.on { background: #14532d; border-color: #22c55e; color: #bbf7d0; font-weight: bold; }
+.dip-bank { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; background: #991b1b; padding: 12px 8px; border-radius: 8px; border: 2px solid #7f1d1d; margin-top: 10px; }
+.dip-sw { background: #450a0a; border-radius: 4px; height: 68px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 4px 2px; cursor: pointer; user-select: none; }
+.dip-knob { width: 80%; height: 26px; background: #e2e8f0; border-radius: 3px; transition: 0.15s; }
+.dip-sw.on .dip-knob { background: #22c55e; transform: translateY(-22px); }
+.dip-sw:not(.on) .dip-knob { transform: translateY(22px); }
+.dip-lbl { font-size: 10px; color: #fecaca; font-weight: bold; }
 .fault { background: #273549; border-left: 4px solid #ef4444; padding: 12px; border-radius: 6px; margin-bottom: 10px; }
+.fault.custom { border-left-color: #22c55e; }
 .f-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
 .f-badge { background: #0f172a; color: #38bdf8; font-size: 11px; padding: 3px 7px; border-radius: 4px; font-weight: bold; }
 .f-body { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid #334155; font-size: 13px; line-height: 1.45; color: #e2e8f0; }
 .f-body.open { display: block; }
 nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid #334155; display: flex; height: 62px; z-index: 20; }
-nav button { flex: 1; background: none; border: none; color: #94a3b8; font-weight: bold; font-size: 14px; cursor: pointer; }
+nav button { flex: 1; background: none; border: none; color: #94a3b8; font-weight: bold; font-size: 12px; cursor: pointer; padding: 4px; }
 nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 </style>
 </head>
 <body>
-<header>AutoField PLC / IHM <span>v1.2 Pro</span></header>
+<header>AutoField PLC / IHM <span>v1.4 Offline</span></header>
 <main>
 <div id="tab-analog" class="screen active">
   <div class="card">
@@ -52,7 +58,7 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
     <button type="button" class="preset" onclick="setP(0,8000)">0-8000 (Delta/LS)</button>
     <button type="button" class="preset" onclick="setP(0,27648)">0-27648 (Siemens)</button>
     <button type="button" class="preset" onclick="setP(4000,20000)">4000-20000 (Rockwell)</button>
-    <button type="button" class="preset" onclick="setP(0,32767)">0-32767 (WEG/15-bit)</button>
+    <button type="button" class="preset" onclick="setP(0,32767)">0-32767 (WEG)</button>
     <div class="row"><div class="col"><label>Raw Min</label><input id="rMin" type="number" value="4" step="any" oninput="cAn()"></div><div class="col"><label>Raw Max</label><input id="rMax" type="number" value="20" step="any" oninput="cAn()"></div></div>
     <div class="row"><div class="col"><label>Eng Min</label><input id="eMin" type="number" value="0" step="any" oninput="cAn()"></div><div class="col"><label>Eng Max</label><input id="eMax" type="number" value="100" step="any" oninput="cAn()"></div></div>
     <div class="row"><div class="col"><label>Leitura RAW</label><input id="rVal" type="number" value="12" step="any" oninput="cAn()"></div><div class="col"><label>Unidade</label><input id="uVal" type="text" value="bar" oninput="cAn()"></div></div>
@@ -79,11 +85,42 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
   </div>
 </div>
 
+<div id="tab-elec" class="screen">
+  <div class="card">
+    <div class="title">Corrente Nominal Motor Trifasico</div>
+    <div class="row">
+      <div class="col"><label>Potencia</label><input id="mPot" type="number" value="10" step="any" oninput="cMot()"></div>
+      <div class="col"><label>Unidade</label><select id="mUnit" onchange="cMot()"><option value="cv">CV (HP)</option><option value="kw">kW</option></select></div>
+      <div class="col"><label>Tensao (V)</label><select id="mVolt" onchange="cMot()"><option value="220">220 V</option><option value="380" selected>380 V</option><option value="440">440 V</option></select></div>
+    </div>
+    <div class="res"><div id="motRes">14.6 A</div><div class="sub-res" id="motSub">Disjuntor sugerido: 20 A | Cabo min: 2.5 mm²</div></div>
+  </div>
+  <div class="card">
+    <div class="title">Simulador DIP Switch (Endereco No 0-255)</div>
+    <div class="row">
+      <div class="col"><label>Endereco Decimal (Profibus/Modbus)</label><input id="dipAddr" type="number" value="12" min="0" max="255" oninput="setDipFromAddr()"></div>
+      <div class="col"><label>Hexadecimal</label><input id="dipHex" type="text" value="0x0C" readonly></div>
+    </div>
+    <div class="dip-bank" id="dipBank"></div>
+    <div class="sub-res" style="text-align:center;margin-top:8px">Toque nas chaves acima ou digite o endereco (CH1 = Bit 0 / Peso 1)</div>
+  </div>
+</div>
+
 <div id="tab-faults" class="screen">
   <div class="card">
     <div class="row">
-      <div class="col"><label>Fabricante</label><select id="bFilter" onchange="rFl()"><option value="ALL">Todas as Marcas</option><option value="WEG">WEG</option><option value="Delta">Delta</option><option value="LS">LS Electric</option><option value="Siemens">Siemens</option><option value="Danfoss">Danfoss</option></select></div>
-      <div class="col"><label>Codigo / Palavra</label><input id="fSearch" type="text" placeholder="Ex: F0070, ocA, Comm..." oninput="rFl()"></div>
+      <div class="col"><label>Fabricante</label><select id="bFilter" onchange="rFl()"><option value="ALL">Todas as Marcas</option><option value="WEG">WEG</option><option value="Delta">Delta</option><option value="LS">LS Electric</option><option value="Siemens">Siemens</option><option value="Danfoss">Danfoss</option><option value="Propria">Minhas Falhas</option></select></div>
+      <div class="col"><label>Codigo / Palavra</label><input id="fSearch" type="text" placeholder="Buscar..." oninput="rFl()"></div>
+    </div>
+    <button type="button" class="btn-green" onclick="toggleAddFault()">+ Cadastrar Nova Falha no Aparelho</button>
+    <div id="addFaultBox" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #334155;">
+      <div class="row">
+        <div class="col"><label>Marca</label><input id="nfBrand" type="text" placeholder="Ex: Delta, WEG, Propria" value="Propria"></div>
+        <div class="col"><label>Codigo</label><input id="nfCode" type="text" placeholder="Ex: E-04 ou F0051"></div>
+      </div>
+      <label>Titulo da Falha</label><input id="nfTitle" type="text" placeholder="Ex: Falha sensor nivel tanque" style="margin-bottom:8px">
+      <label>Solucao / Checklist</label><textarea id="nfDesc" rows="2" placeholder="O que verificar ou ajustar..."></textarea>
+      <button type="button" class="btn" onclick="saveNewFault()">Salvar Falha na Memoria</button>
     </div>
   </div>
   <div id="fList"></div>
@@ -92,6 +129,7 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 <nav>
   <button type="button" class="active" onclick="go('analog',this)">Analógica</button>
   <button type="button" onclick="go('modbus',this)">Modbus</button>
+  <button type="button" onclick="go('elec',this)">Elétrica/DIP</button>
   <button type="button" onclick="go('faults',this)">Falhas</button>
 </nav>
 <script>
@@ -103,22 +141,4 @@ function flt(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(
 function i32(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(0,b0);w.setUint8(1,b1);w.setUint8(2,b2);w.setUint8(3,b3);return w.getInt32(0,false);}
 function cMb(){var x=Math.max(0,Math.min(65535,parseInt(document.getElementById('rg1').value,10)||0)),y=Math.max(0,Math.min(65535,parseInt(document.getElementById('rg2').value,10)||0)),A=(x>>8)&255,B=x&255,C=(y>>8)&255,D=y&255;document.getElementById('mHex').innerText='0x'+[A,B,C,D].map(function(z){return z.toString(16).padStart(2,'0').toUpperCase();}).join('');document.getElementById('mI16').innerText=(x>32767?x-65536:x);document.getElementById('mF1').innerText=flt(A,B,C,D);document.getElementById('mF2').innerText=flt(C,D,A,B);document.getElementById('mI1').innerText=i32(A,B,C,D);document.getElementById('mI2').innerText=i32(C,D,A,B);rBits(x);}
 function rBits(v){var g=document.getElementById('bGrid');g.innerHTML='';for(var i=15;i>=0;i--){(function(b){var on=(v&(1<<b))!==0,el=document.createElement('div');el.className='bit'+(on?' on':'');el.innerText='B'+b+'\n'+(on?'1':'0');el.onclick=function(){document.getElementById('rg1').value=v^(1<<b);cMb();};g.appendChild(el);})(i);}}
-var db=[
-  {id:'w70',b:'WEG',c:'F0070',t:'Sobrecorrente / Curto na Saida',d:'Checar curto U-V-W ou terra, isolacao do motor e aumentar rampa P0100.',p:'P0100, P0135, P0156'},
-  {id:'w21',b:'WEG',c:'F0021',t:'Subtensao Barramento CC',d:'Medir fases L1-L2-L3 na entrada durante partida e conferir tensao nominal em P0296.',p:'P0296, P0004'},
-  {id:'w72',b:'WEG',c:'F0072',t:'Sobrecarga no Motor (Ixt)',d:'Motor operando acima da corrente nominal por tempo prolongado. Checar ventilacao e carga mecanica.',p:'P0156, P0157, P0158'},
-  {id:'d_oc',b:'Delta',c:'ocA / ocd / ocn',t:'Sobrecorrente (Acel / Desacel / Regime)',d:'ocA: aumentar aceleracao (01-12). ocd: aumentar desaceleracao (01-13) ou usar resistor frenagem.',p:'01-12, 01-13, 06-03'},
-  {id:'d_comm',b:'Delta',c:'Comm Error (IHM DOP)',t:'Falha de Comunicacao Serial/Ethernet',d:'Conferir baud rate, paridade (8,N,1 ou 7,E,1), ID do escravo e terminador RS-485 (120 ohms).',p:'09-00 a 09-04 (Inversor)'},
-  {id:'ls_oc',b:'LS',c:'OCT / OLT',t:'Sobrecorrente / Sobrecarga (iG5A / S100)',d:'Verificar travamento no eixo, curto nos cabos de potencia e rampa ACC/DEC.',p:'ACC, DEC, I-Limit'},
-  {id:'ls_eth',b:'LS',c:'Erro Profibus / Modbus (XGB)',t:'Timeout de Rede CLP LS Electric',d:'Conferir cabo blindado, aterramento da malha em apenas um lado e endereco do no na rede.',p:'XG5000 / XG-PD'},
-  {id:'s_7801',b:'Siemens',c:'F07801',t:'Sobrecorrente do Motor (G120)',d:'Checar continuidade das 3 fases, limite p0640, corrente nominal p0305 e rampa p1120.',p:'p0305, p0640, p1120'},
-  {id:'dn_13',b:'Danfoss',c:'Alarm 13',t:'Sobrecorrente (VLT / FC)',d:'Girar eixo manualmente para checar travamento, conferir dados do motor (1-2*) e rodar AMA.',p:'1-20 a 1-25, 3-41'}
-];
-function rFl(){var br=document.getElementById('bFilter').value,q=document.getElementById('fSearch').value.toLowerCase(),l=document.getElementById('fList');l.innerHTML='';db.filter(function(x){return(br==='ALL'||x.b===br)&&(x.c+' '+x.t+' '+x.d).toLowerCase().indexOf(q)!==-1;}).forEach(function(x){var nt=localStorage.getItem('n_'+x.id)||'',d=document.createElement('div');d.className='fault';d.innerHTML='<div class="f-head" onclick="tg(\''+x.id+'\')"><strong>'+x.c+' - '+x.t+'</strong><span class="f-badge">'+x.b+' ▼</span></div><div class="f-body" id="b_'+x.id+'"><p>'+x.d+'</p><p style="color:#a5f3fc"><strong>Parametros:</strong> '+x.p+'</p><label>Minhas Notas (salvo no aparelho):</label><textarea rows="2" placeholder="Anote seu macete aqui..." oninput="sv(\''+x.id+'\',this.value)">'+nt+'</textarea></div>';l.appendChild(d);});}
-function tg(id){document.getElementById('b_'+id).classList.toggle('open');}
-function sv(id,v){localStorage.setItem('n_'+id,v);}
-cAn();cMb();rFl();
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
-</script>
-</body>
-</html>
+function cMot(){var p=parseFloat(document.getElementById('mPot').value)||0,u=document.getElementById('mUnit').value,v=parseFloat(document.getElementById('mVolt').value)||380;var kw=(u==='cv')?p*0.7355:p;var inorm=(kw*1000)/(1.732*v*0.86*0.85);var dj=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250].find(function(x){return x>=inorm*1.15;})||'>250';var cb=inorm<=15?'2.5 mm²':inorm<=21?'4 mm²':inorm<=28?'6 mm²':inorm<=36?'10 mm²':inorm<=50?'16 mm²':inorm<=68?'25 mm²':inorm<=89?'35 mm²':'50+ mm²';document.getElementById('motRes').innerText=inorm.toFixed(1)+' A';document.getElementById('motSub').innerText='Disjuntor est.: '+dj+' A | Cabo ref.: '+cb;}
