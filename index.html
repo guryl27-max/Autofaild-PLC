@@ -61,6 +61,7 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 <body>
 <header>AutoField PLC / IHM <span>v1.6 Offline</span></header>
 <main>
+
 <div id="tab-analog" class="screen active">
   <div class="card">
     <div class="title">Presets por Fabricante / Sinal</div>
@@ -114,98 +115,44 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
       <div class="col"><label>Hexadecimal</label><input id="dipHex" type="text" value="0x0C" readonly></div>
     </div>
     <div class="dip-bank" id="dipBank"></div>
-    <div class="sub-res" style="text-align:center;margin-top:8px">Toque nas chaves acima ou digite o endereco (CH1 = Bit 0 / Peso 1)</div>
-  </div>
-</div>
-
-<div id="tab-pins" class="screen">
-  <div class="card">
-    <div class="title">Guia de Pinagem & Cabos Industriais</div>
-    <label>Selecione o Equipamento / Padrao</label>
-    <select id="pinSelect" onchange="renderPins()">
-      <option value="dop_485">IHM Delta DOP-100 / DOP-B (RS-485 DB9)</option>
-      <option value="dop_232">IHM Delta DOP-100 / DOP-B (RS-232 DB9)</option>
-      <option value="pb_db9">Profibus DP / RS-485 DB9 (Siemens / LS)</option>
-      <option value="rj45_485">RS-485 RJ45 Padrao (WEG / Schneider / Delta)</option>
-      <option value="pc_232">RS-232 DB9 Padrao PC (Null Modem Cruzado)</option>
-    </select>
-    <div id="pinDiagram" style="margin-top:12px;"></div>
-    <table class="pin-table" id="pinTable"></table>
-    <div class="tip-box" id="pinTip"></div>
-  </div>
-</div>
-
-<div id="tab-faults" class="screen">
-  <div class="card">
-    <div class="row">
-      <div class="col"><label>Fabricante / Maquina</label><select id="bFilter" onchange="rFl()"></select></div>
-      <div class="col"><label>Codigo / Palavra</label><input id="fSearch" type="text" placeholder="Buscar..." oninput="rFl()"></div>
-    </div>
-    <div class="row" style="margin-bottom:0">
-      <div class="col"><button type="button" class="btn-green" onclick="toggleBox('addFaultBox')">+ 1 Falha</button></div>
-      <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('batchBox')">Importar Lote</button></div>
-      <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('backupBox')">Backup</button></div>
-    </div>
-    <div id="addFaultBox" class="panel-box">
-      <div class="row">
-        <div class="col"><label>Marca ou Maquina</label><input id="nfBrand" type="text" placeholder="Ex: Extrusora 01, WEG" value="Propria"></div>
-        <div class="col"><label>Codigo</label><input id="nfCode" type="text" placeholder="Ex: E-04"></div>
-      </div>
-      <label>Titulo da Falha</label><input id="nfTitle" type="text" placeholder="Ex: Falha sensor nivel" style="margin-bottom:8px">
-      <label>Solucao / Checklist</label><textarea id="nfDesc" rows="2" placeholder="O que verificar..."></textarea>
-      <button type="button" class="btn" onclick="saveNewFault()">Salvar Falha</button>
-    </div>
-    <div id="batchBox" class="panel-box">
-      <label>Cole varias linhas (1 por linha) no formato: <strong>Marca | Codigo | Titulo | Solucao</strong> ou cole um JSON:</label>
-      <textarea id="batchInput" rows="4" placeholder="Embaladora | A01 | Porta Aberta | Checar sensor S1"></textarea>
-      <button type="button" class="btn" onclick="importBatch()">Importar Todas de Uma Vez</button>
-    </div>
-    <div id="backupBox" class="panel-box">
-      <div class="row" style="margin-bottom:0">
-        <div class="col"><button type="button" class="btn" onclick="exportBackup()">Baixar Backup (.json)</button></div>
-        <div class="col"><button type="button" class="btn-gray" onclick="document.getElementById('fileImp').click()">Restaurar Arquivo</button><input type="file" id="fileImp" accept=".json" style="display:none" onchange="importFile(event)"></div>
-      </div>
-    </div>
-  </div>
-  <div id="fList"></div>
-</div>
-</main>
-<nav>
-  <button type="button" class="active" onclick="go('analog',this)">Analógica</button>
-  <button type="button" onclick="go('modbus',this)">Modbus</button>
-  <button type="button" onclick="go('elec',this)">Elétrica</button>
-  <button type="button" onclick="go('pins',this)">Pinagem</button>
-  <button type="button" onclick="go('faults',this)">Falhas</button>
-</nav>
 <script>
 function go(t,b){document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active');});document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('active');});document.getElementById('tab-'+t).classList.add('active');b.classList.add('active');}
 function setP(a,b){document.getElementById('rMin').value=a;document.getElementById('rMax').value=b;document.getElementById('rVal').value=(a+b)/2;cAn();}
 function cAn(){var a=parseFloat(document.getElementById('rMin').value)||0,b=parseFloat(document.getElementById('rMax').value)||0,c=parseFloat(document.getElementById('eMin').value)||0,d=parseFloat(document.getElementById('eMax').value)||0,v=parseFloat(document.getElementById('rVal').value)||0,u=document.getElementById('uVal').value||'';if(b===a){document.getElementById('anRes').innerText='Erro';return;}var pct=(v-a)/(b-a),r=(pct*(d-c))+c,ma=4+(pct*16);document.getElementById('anRes').innerText=r.toFixed(2)+' '+u;document.getElementById('anPct').innerText=(pct*100).toFixed(1)+'% da escala (Equiv. '+ma.toFixed(2)+' mA)';document.getElementById('stCode').innerText='OUT_ENG := ((IN_RAW - '+a+') * ('+d+' - '+c+') / ('+b+' - '+a+')) + '+c+';';}
-function cpSt(){navigator.clipboard.writeText(document.getElementById('stCode').innerText);alert('Formula ST copiada!');}
+function cpSt(){if(navigator.clipboard)navigator.clipboard.writeText(document.getElementById('stCode').innerText);alert('Formula ST copiada!');}
 function flt(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(0,b0);w.setUint8(1,b1);w.setUint8(2,b2);w.setUint8(3,b3);var x=w.getFloat32(0,false);return isNaN(x)?'NaN':x.toPrecision(6);}
 function i32(b0,b1,b2,b3){var u=new ArrayBuffer(4),w=new DataView(u);w.setUint8(0,b0);w.setUint8(1,b1);w.setUint8(2,b2);w.setUint8(3,b3);return w.getInt32(0,false);}
 function cMb(){var x=Math.max(0,Math.min(65535,parseInt(document.getElementById('rg1').value,10)||0)),y=Math.max(0,Math.min(65535,parseInt(document.getElementById('rg2').value,10)||0)),A=(x>>8)&255,B=x&255,C=(y>>8)&255,D=y&255;document.getElementById('mHex').innerText='0x'+[A,B,C,D].map(function(z){return z.toString(16).padStart(2,'0').toUpperCase();}).join('');document.getElementById('mI16').innerText=(x>32767?x-65536:x);document.getElementById('mF1').innerText=flt(A,B,C,D);document.getElementById('mF2').innerText=flt(C,D,A,B);document.getElementById('mI1').innerText=i32(A,B,C,D);document.getElementById('mI2').innerText=i32(C,D,A,B);rBits(x);}
 function rBits(v){var g=document.getElementById('bGrid');g.innerHTML='';for(var i=15;i>=0;i--){(function(b){var on=(v&(1<<b))!==0,el=document.createElement('div');el.className='bit'+(on?' on':'');el.innerText='B'+b+'\n'+(on?'1':'0');el.onclick=function(){document.getElementById('rg1').value=v^(1<<b);cMb();};g.appendChild(el);})(i);}}
-function cMot(){var p=parseFloat(document.getElementById('mPot').value)||0,u=document.getElementById('mUnit').value,v=parseFloat(document.getElementById('mVolt').value)||380;var kw=(u==='cv')?p*0.7355:p;var inorm=(kw*1000)/(1.732*v*0.86*0.85);var dj=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250].find(function(x){return x>=inorm*1.15;})||'>250';var cb=inorm<=15?'2.5 mm²':inorm<=21?'4 mm²':inorm<=28?'6 mm²':inorm<=36?'10 mm²':inorm<=50?'16 mm²':inorm<=68?'25 mm²':inorm<=89?'35 mm²':'50+ mm²';document.getElementById('motRes').innerText=inorm.toFixed(1)+' A';document.getElementById('motSub').innerText='Disjuntor est.: '+dj+' A | Cabo ref.: '+cb;}
+function cMot(){var p=parseFloat(document.getElementById('mPot').value)||0,u=document.getElementById('mUnit').value,v=parseFloat(document.getElementById('mVolt').value)||380;var kw=(u==='cv')?p*0.7355:p;var inorm=(kw*1000)/(1.732*v*0.86*0.85);var dj=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250].find(function(x){return x>=inorm*1.15;})||'>250';var cb=inorm<=15?'2.5 mm2':inorm<=21?'4 mm2':inorm<=28?'6 mm2':inorm<=36?'10 mm2':inorm<=50?'16 mm2':inorm<=68?'25 mm2':inorm<=89?'35 mm2':'50+ mm2';document.getElementById('motRes').innerText=inorm.toFixed(1)+' A';document.getElementById('motSub').innerText='Disjuntor est.: '+dj+' A | Cabo ref.: '+cb;}
 function setDipFromAddr(){var val=Math.max(0,Math.min(255,parseInt(document.getElementById('dipAddr').value,10)||0));document.getElementById('dipHex').value='0x'+val.toString(16).padStart(2,'0').toUpperCase();var bank=document.getElementById('dipBank');bank.innerHTML='';for(var i=0;i<8;i++){(function(bit){var on=(val&(1<<bit))!==0,sw=document.createElement('div');sw.className='dip-sw'+(on?' on':'');var t=document.createElement('span');t.className='dip-lbl';t.innerText='ON';var k=document.createElement('div');k.className='dip-knob';var b=document.createElement('span');b.className='dip-lbl';b.innerText=(bit+1)+'('+(1<<bit)+')';sw.appendChild(t);sw.appendChild(k);sw.appendChild(b);sw.onclick=function(){document.getElementById('dipAddr').value=val^(1<<bit);setDipFromAddr();};bank.appendChild(sw);})(i);}}
 var pinData={
-  dop_485:{rows:[['Pino 1 (COM1) / Pino 4 (COM2)','D+ (Data+)','p-pos','Ligar no D+ / A+ do CLP ou Inversor'],['Pino 6 (COM1) / Pino 9 (COM2)','D- (Data-)','p-neg','Ligar no D- / B- do CLP ou Inversor'],['Pino 5','GND (SG)','p-gnd','Referencia de sinal (malha)']],tip:'Atencao na IHM Delta DOP: os pinos mudam entre COM1 (1 e 6) e COM2 (4 e 9). Sempre confira qual porta esta configurada no DOPSoft!'},
-  dop_232:{rows:[['Pino 2','RXD (Recebe)','p-rx','Ligar no TXD do CLP'],['Pino 3','TXD (Envia)','p-tx','Ligar no RXD do CLP'],['Pino 5','GND (SG)','p-gnd','Ligar no GND do CLP']],tip:'Para ligar IHM Delta DOP em CLP Delta DVP via RS-232 (Mini-DIN 8 pinos): Pino 2 DOP vai no Pino 5 DVP; Pino 3 DOP vai no Pino 4 DVP; Pino 5 DOP vai no Pino 8 DVP.'},
-  pb_db9:{rows:[['Pino 3','RxD/TxD-P (B / Vermelho)','p-pos','Sinal Positivo (+)'],['Pino 8','RxD/TxD-N (A / Verde)','p-neg','Sinal Negativo (-)'],['Pino 5','DGND','p-gnd','Terra de referencia (opcional)'],['Pino 6','VP (+5V)','p-tx','Alimentacao para resistor terminador']],tip:'Padrao Siemens/Profibus: o fio VERDE e o A (Pino 8) e o fio VERMELHO e o B (Pino 3). Nas extremidades da rede, deixe a chave terminadora em ON.'},
-  rj45_485:{rows:[['Pino 4 (Azul)','D- / B-','p-neg','Sinal Negativo (padrao Modbus RJ45)'],['Pino 5 (Azul/Branco)','D+ / A+','p-pos','Sinal Positivo (padrao Modbus RJ45)'],['Pino 8 (Marrom)','GND','p-gnd','Terra de referencia']],tip:'Padrao muito usado em inversores WEG (CFW500/300), Schneider e Delta (SG+/SG- nos pinos 4 e 5). Se nao comunicar, inverta apenas os pinos 4 e 5.'},
-  pc_232:{rows:[['Pino 2 <-> Pino 3','RXD <-> TXD','p-rx','Cruzado (TX de um lado entra no RX do outro)'],['Pino 3 <-> Pino 2','TXD <-> RXD','p-tx','Cruzado'],['Pino 5 <-> Pino 5','GND <-> GND','p-gnd','Direto (terra comum)']],tip:'Cabo Null Modem classico para comunicacao serial ponto a ponto entre dois equipamentos DTE.'}
+  dop_485:{rows:[['Pino 1 (COM1) / Pino 4 (COM2)','D+ (Data+)','p-pos','Ligar no D+ / A+ do CLP ou Inversor'],['Pino 6 (COM1) / Pino 9 (COM2)','D- (Data-)','p-neg','Ligar no D- / B- do CLP ou Inversor'],['Pino 5','GND (SG)','p-gnd','Referencia de sinal (malha)']],tip:'Atencao na IHM Delta DOP: os pinos mudam entre COM1 (1 e 6) e COM2 (4 e 9). Confira qual porta esta no DOPSoft.'},
+  dop_232:{rows:[['Pino 2','RXD (Recebe)','p-rx','Ligar no TXD do CLP'],['Pino 3','TXD (Envia)','p-tx','Ligar no RXD do CLP'],['Pino 5','GND (SG)','p-gnd','Ligar no GND do CLP']],tip:'IHM Delta DOP para CLP Delta DVP (Mini-DIN 8 pinos): Pino 2 DOP vai no Pino 5 DVP; Pino 3 DOP vai no Pino 4 DVP; Pino 5 DOP vai no Pino 8 DVP.'},
+  pb_db9:{rows:[['Pino 3','RxD/TxD-P (B / Vermelho)','p-pos','Sinal Positivo (+)'],['Pino 8','RxD/TxD-N (A / Verde)','p-neg','Sinal Negativo (-)'],['Pino 5','DGND','p-gnd','Terra de referencia'],['Pino 6','VP (+5V)','p-tx','Alimentacao terminador']],tip:'Padrao Siemens/Profibus: fio VERDE e o A (Pino 8) e fio VERMELHO e o B (Pino 3). Nas pontas da rede, ligue o terminador ON.'},
+  rj45_485:{rows:[['Pino 4 (Azul)','D- / B-','p-neg','Sinal Negativo (padrao Modbus RJ45)'],['Pino 5 (Azul/Branco)','D+ / A+','p-pos','Sinal Positivo (padrao Modbus RJ45)'],['Pino 8 (Marrom)','GND','p-gnd','Terra de referencia']],tip:'Padrao usado em inversores WEG (CFW500/300), Schneider e Delta. Se nao comunicar, inverta apenas os pinos 4 e 5.'},
+  pc_232:{rows:[['Pino 2 <-> Pino 3','RXD <-> TXD','p-rx','Cruzado (TX entra no RX)'],['Pino 3 <-> Pino 2','TXD <-> RXD','p-tx','Cruzado'],['Pino 5 <-> Pino 5','GND <-> GND','p-gnd','Direto (terra comum)']],tip:'Cabo Null Modem classico para comunicacao serial ponto a ponto.'}
 };
 function renderPins(){var k=document.getElementById('pinSelect').value,d=pinData[k],tb=document.getElementById('pinTable');tb.innerHTML='<tr><th>Pino</th><th>Sinal</th><th>Conexao</th></tr>';d.rows.forEach(function(r){var tr=document.createElement('tr');var td1=document.createElement('td');td1.innerText=r[0];var td2=document.createElement('td');var sp=document.createElement('span');sp.className='pin-badge '+r[2];sp.innerText=r[1];td2.appendChild(sp);var td3=document.createElement('td');td3.innerText=r[3];tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tb.appendChild(tr);});document.getElementById('pinTip').innerText=d.tip;}
 var baseDb=[
-{id:'w70',b:'WEG',c:'F0070',t:'Sobrecorrente / Curto na Saida',d:'Checar curto U-V-W ou terra, isolacao do motor e aumentar rampa P0100.',p:'P0100, P0135, P0156'},
-{id:'w21',b:'WEG',c:'F0021',t:'Subtensao Barramento CC',d:'Medir fases L1-L2-L3 na entrada durante partida e conferir tensao nominal em P0296.',p:'P0296, P0004'},
-{id:'d_oc',b:'Delta',c:'ocA / ocd / ocn',t:'Sobrecorrente (Acel / Desacel / Regime)',d:'ocA: aumentar aceleracao (01-12). ocd: aumentar desaceleracao (01-13) ou usar resistor frenagem.',p:'01-12, 01-13, 06-03'},
-{id:'d_comm',b:'Delta',c:'Comm Error (IHM DOP)',t:'Falha de Comunicacao Serial/Ethernet',d:'Conferir baud rate, paridade (8,N,1 ou 7,E,1), ID do escravo e terminador RS-485 (120 ohms).',p:'09-00 a 09-04'},
-{id:'ls_oc',b:'LS',c:'OCT / OLT',t:'Sobrecorrente / Sobrecarga (iG5A / S100)',d:'Verificar travamento no eixo, curto nos cabos de potencia e rampa ACC/DEC.',p:'ACC, DEC, I-Limit'},
-{id:'s_7801',b:'Siemens',c:'F07801',t:'Sobrecorrente do Motor (G120)',d:'Checar continuidade das 3 fases, limite p0640, corrente nominal p0305 e rampa p1120.',p:'p0305, p0640, p1120'},
-{id:'dn_13',b:'Danfoss',c:'Alarm 13',t:'Sobrecorrente (VLT / FC)',d:'Girar eixo manualmente para checar travamento, conferir dados do motor (1-2*) e rodar AMA.',p:'1-20 a 1-25, 3-41'}
+  {id:'w70',b:'WEG',c:'F0070',t:'Sobrecorrente / Curto na Saida',d:'Checar curto U-V-W ou terra, isolacao do motor e rampa P0100.',p:'P0100, P0135, P0156'},
+  {id:'w21',b:'WEG',c:'F0021',t:'Subtensao Barramento CC',d:'Medir fases L1-L2-L3 na entrada e conferir P0296.',p:'P0296, P0004'},
+  {id:'d_oc',b:'Delta',c:'ocA / ocd / ocn',t:'Sobrecorrente (Acel / Desacel / Regime)',d:'Ajustar aceleracao (01-12) ou desaceleracao (01-13).',p:'01-12, 01-13, 06-03'},
+  {id:'d_comm',b:'Delta',c:'Comm Error (IHM DOP)',t:'Falha de Comunicacao Serial/Ethernet',d:'Conferir baud rate, paridade, ID escravo e terminador RS-485.',p:'09-00 a 09-04'},
+  {id:'ls_oc',b:'LS',c:'OCT / OLT',t:'Sobrecorrente / Sobrecarga (iG5A / S100)',d:'Checar travamento no eixo, cabos e rampa ACC/DEC.',p:'ACC, DEC, I-Limit'},
+  {id:'s_7801',b:'Siemens',c:'F07801',t:'Sobrecorrente do Motor (G120)',d:'Checar continuidade 3 fases, p0640, p0305 e p1120.',p:'p0305, p0640, p1120'},
+  {id:'dn_13',b:'Danfoss',c:'Alarm 13',t:'Sobrecorrente (VLT / FC)',d:'Girar eixo manualmente, checar dados motor (1-2*) e AMA.',p:'1-20 a 1-25, 3-41'}
 ];
-function getAllFaults(){var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]');return custom.concat(baseDb);}
+function getAllFaults(){var c=JSON.parse(localStorage.getItem('custom_faults')||'[]');return c.concat(baseDb);}
 function toggleBox(id){['addFaultBox','batchBox','backupBox'].forEach(function(x){var el=document.getElementById(x);el.style.display=(x===id&&el.style.display!=='block')?'block':'none';});}
 function updateBrandSelect(){var sel=document.getElementById('bFilter'),cur=sel.value,brands={};getAllFaults().forEach(function(x){brands[x.b]=true;});sel.innerHTML='<option value="ALL">Todas as Marcas/Maquinas</option>';Object.keys(brands).sort().forEach(function(b){var opt=document.createElement('option');opt.value=b;opt.innerText=b;if(b===cur)opt.selected=true;sel.appendChild(opt);});}
 function saveNewFault(){var b=document.getElementById('nfBrand').value.trim()||'Propria',c=document.getElementById('nfCode').value.trim(),t=document.getElementById('nfTitle').value.trim(),d=document.getElementById('nfDesc').value.trim();if(!c||!t){alert('Preencha Codigo e Titulo.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]');custom.unshift({id:'cust_'+Date.now(),b:b,c:c,t:t,d:d||'Sem descricao.',p:'Personalizada',isCustom:true});localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('nfCode').value='';document.getElementById('nfTitle').value='';document.getElementById('nfDesc').value='';toggleBox('addFaultBox');updateBrandSelect();rFl();}
+function importBatch(){var raw=document.getElementById('batchInput').value.trim();if(!raw){alert('Cole os dados primeiro.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]'),added=0;raw.split('\n').forEach(function(line,idx){var p=line.split('|').map(function(s){return s.trim();});if(p.length>=3&&p[1]&&p[2]){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:p[0]||'Importada',c:p[1],t:p[2],d:p[3]||'',p:p[4]||'Lote',isCustom:true});added++;}});localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('batchInput').value='';toggleBox('batchBox');updateBrandSelect();rFl();alert(added+' falhas importadas!');}
+function exportBackup(){var notes={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.startsWith('n_'))notes[k]=localStorage.getItem(k);}var data={custom_faults:JSON.parse(localStorage.getItem('custom_faults')||'[]'),notes:notes};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='autofield-backup.json';a.click();}
+function importFile(ev){var file=ev.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(data.custom_faults)localStorage.setItem('custom_faults',JSON.stringify(data.custom_faults));if(data.notes)Object.keys(data.notes).forEach(function(k){localStorage.setItem(k,data.notes[k]);});updateBrandSelect();rFl();alert('Backup restaurado!');}catch(err){alert('Arquivo invalido.');}};reader.readAsText(file);}
+function rFl(){var br=document.getElementById('bFilter').value,q=document.getElementById('fSearch').value.toLowerCase(),l=document.getElementById('fList');l.innerHTML='';getAllFaults().filter(function(x){return(br==='ALL'||x.b===br)&&(x.c+' '+x.t+' '+x.d).toLowerCase().indexOf(q)!==-1;}).forEach(function(x){var d=document.createElement('div');d.className='fault'+(x.isCustom?' custom':'');var head=document.createElement('div');head.className='f-head';var tEl=document.createElement('strong');tEl.innerText=x.c+' - '+x.t;var bEl=document.createElement('span');bEl.className='f-badge';bEl.innerText=x.b+' ▼';head.appendChild(tEl);head.appendChild(bEl);var body=document.createElement('div');body.className='f-body';var p1=document.createElement('p');p1.innerText=x.d;var p2=document.createElement('p');p2.style.color='#a5f3fc';p2.style.marginTop='6px';p2.innerText='Parametros: '+x.p;var lbl=document.createElement('label');lbl.style.marginTop='8px';lbl.innerText='Minhas Notas (salvo no aparelho):';var ta=document.createElement('textarea');ta.rows=2;ta.placeholder='Anote seu macete aqui...';ta.value=localStorage.getItem('n_'+x.id)||'';ta.oninput=function(){localStorage.setItem('n_'+x.id,ta.value);};body.appendChild(p1);body.appendChild(p2);body.appendChild(lbl);body.appendChild(ta);head.onclick=function(){body.classList.toggle('open');};d.appendChild(head);d.appendChild(body);l.appendChild(d);});}
+cAn();cMb();cMot();setDipFromAddr();renderPins();updateBrandSelect();rFl();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+</script>
+</body>
+</html>
