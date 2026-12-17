@@ -116,6 +116,26 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
     <div class="dip-bank" id="dipBank"></div>
     <div class="sub-res" style="text-align:center;margin-top:8px">Toque nas chaves acima ou digite o endereco (CH1 = Bit 0 / Peso 1)</div>
   </div>
+    <div class="card">
+    <div class="title">Encoder: RPM & Velocidade Linear</div>
+    <div class="row">
+      <div class="col"><label>Frequencia (Hz)</label><input id="encHz" type="number" value="1000" step="any" oninput="cEnc()"></div>
+      <div class="col"><label>Pulsos/Volta (PPR)</label><input id="encPpr" type="number" value="1000" step="any" oninput="cEnc()"></div>
+      <div class="col"><label>Diam. Rolo (mm)</label><input id="encDiam" type="number" value="100" step="any" oninput="cEnc()"></div>
+    </div>
+    <div class="res"><div id="encRpm">60.0 RPM</div><div class="sub-res" id="encLin">Velocidade linear: 18.85 m/min (0.31 m/s)</div></div>
+  </div>
+
+  <div class="card">
+    <div class="title">Medidor de Ciclo & Cadencia (PPM)</div>
+    <div class="res" style="margin-top:0"><div id="ppmRes">0.0 PPM</div><div class="sub-res" id="ppmSub">Toque no botao abaixo a cada peca/ciclo</div></div>
+    <div class="row" style="margin-top:10px;margin-bottom:0">
+      <div class="col" style="flex:2"><button type="button" class="btn-green" style="padding:14px;font-size:15px" onclick="tapCycle()">MARCAR CICLO (TAP)</button></div>
+      <div class="col"><button type="button" class="btn-gray" style="padding:14px" onclick="resetCycle()">Zerar</button></div>
+    </div>
+  </div>
+</div>
+
 </div>
 <div id="tab-pins" class="screen">
   <div class="card">
@@ -211,6 +231,37 @@ function importBatch(){var raw=document.getElementById('batchInput').value.trim(
 function exportBackup(){var notes={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.startsWith('n_'))notes[k]=localStorage.getItem(k);}var data={custom_faults:JSON.parse(localStorage.getItem('custom_faults')||'[]'),notes:notes};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='autofield-backup.json';a.click();}
 function importFile(ev){var file=ev.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(data.custom_faults)localStorage.setItem('custom_faults',JSON.stringify(data.custom_faults));if(data.notes)Object.keys(data.notes).forEach(function(k){localStorage.setItem(k,data.notes[k]);});updateBrandSelect();rFl();alert('Backup restaurado!');}catch(err){alert('Arquivo invalido.');}};reader.readAsText(file);}
 function rFl(){var br=document.getElementById('bFilter').value,q=document.getElementById('fSearch').value.toLowerCase(),l=document.getElementById('fList');l.innerHTML='';getAllFaults().filter(function(x){return(br==='ALL'||x.b===br)&&(x.c+' '+x.t+' '+x.d).toLowerCase().indexOf(q)!==-1;}).forEach(function(x){var d=document.createElement('div');d.className='fault'+(x.isCustom?' custom':'');var head=document.createElement('div');head.className='f-head';var tEl=document.createElement('strong');tEl.innerText=x.c+' - '+x.t;var bEl=document.createElement('span');bEl.className='f-badge';bEl.innerText=x.b+' ▼';head.appendChild(tEl);head.appendChild(bEl);var body=document.createElement('div');body.className='f-body';var p1=document.createElement('p');p1.innerText=x.d;var p2=document.createElement('p');p2.style.color='#a5f3fc';p2.style.marginTop='6px';p2.innerText='Parametros: '+x.p;var lbl=document.createElement('label');lbl.style.marginTop='8px';lbl.innerText='Minhas Notas (salvo no aparelho):';var ta=document.createElement('textarea');ta.rows=2;ta.placeholder='Anote seu macete aqui...';ta.value=localStorage.getItem('n_'+x.id)||'';ta.oninput=function(){localStorage.setItem('n_'+x.id,ta.value);};body.appendChild(p1);body.appendChild(p2);body.appendChild(lbl);body.appendChild(ta);head.onclick=function(){body.classList.toggle('open');};d.appendChild(head);d.appendChild(body);l.appendChild(d);});}
+function cEnc(){
+  var hz=parseFloat(document.getElementById('encHz').value)||0;
+  var ppr=parseFloat(document.getElementById('encPpr').value)||1;
+  var d=parseFloat(document.getElementById('encDiam').value)||0;
+  var rpm=(hz*60)/ppr;
+  var mpm=(rpm*Math.PI*(d/1000));
+  var mps=mpm/60;
+  document.getElementById('encRpm').innerText=rpm.toFixed(1)+' RPM';
+  document.getElementById('encLin').innerText='Velocidade linear: '+mpm.toFixed(2)+' m/min ('+mps.toFixed(2)+' m/s)';
+}
+var taps=[];
+function tapCycle(){
+  var now=Date.now();
+  if(taps.length>0 && (now-taps[taps.length-1])>15000) taps=[];
+  taps.push(now);
+  if(taps.length>6) taps.shift();
+  if(taps.length<2){
+    document.getElementById('ppmRes').innerText='1º toque...';
+    document.getElementById('ppmSub').innerText='Toque novamente na proxima peca';
+    return;
+  }
+  var dt=(taps[taps.length-1]-taps[0])/(taps.length-1)/1000;
+  var ppm=60/dt;
+  document.getElementById('ppmRes').innerText=ppm.toFixed(1)+' PPM';
+  document.getElementById('ppmSub').innerText='Tempo ciclo: '+dt.toFixed(2)+' s | '+(ppm*60).toFixed(0)+' pecas/hora';
+}
+function resetCycle(){
+  taps=[];
+  document.getElementById('ppmRes').innerText='0.0 PPM';
+  document.getElementById('ppmSub').innerText='Toque no botao abaixo a cada peca/ciclo';
+}
 cAn();cMb();cMot();setDipFromAddr();renderPins();updateBrandSelect();rFl();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 </script>
