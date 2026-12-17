@@ -61,7 +61,6 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 <body>
 <header>AutoField PLC / IHM <span>v1.6 Offline</span></header>
 <main>
-
 <div id="tab-analog" class="screen active">
   <div class="card">
     <div class="title">Presets por Fabricante / Sinal</div>
@@ -115,6 +114,67 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
       <div class="col"><label>Hexadecimal</label><input id="dipHex" type="text" value="0x0C" readonly></div>
     </div>
     <div class="dip-bank" id="dipBank"></div>
+    <div class="sub-res" style="text-align:center;margin-top:8px">Toque nas chaves acima ou digite o endereco (CH1 = Bit 0 / Peso 1)</div>
+  </div>
+</div>
+<div id="tab-pins" class="screen">
+  <div class="card">
+    <div class="title">Guia de Pinagem e Cabos Industriais</div>
+    <label>Selecione o Equipamento / Padrao</label>
+    <select id="pinSelect" onchange="renderPins()">
+      <option value="dop_485">IHM Delta DOP-100 / DOP-B (RS-485 DB9)</option>
+      <option value="dop_232">IHM Delta DOP-100 / DOP-B (RS-232 DB9)</option>
+      <option value="pb_db9">Profibus DP / RS-485 DB9 (Siemens / LS)</option>
+      <option value="rj45_485">RS-485 RJ45 Padrao (WEG / Schneider / Delta)</option>
+      <option value="pc_232">RS-232 DB9 Padrao PC (Null Modem Cruzado)</option>
+    </select>
+    <table class="pin-table" id="pinTable"></table>
+    <div class="tip-box" id="pinTip"></div>
+  </div>
+</div>
+
+<div id="tab-faults" class="screen">
+  <div class="card">
+    <div class="row">
+      <div class="col"><label>Fabricante / Maquina</label><select id="bFilter" onchange="rFl()"></select></div>
+      <div class="col"><label>Codigo / Palavra</label><input id="fSearch" type="text" placeholder="Buscar..." oninput="rFl()"></div>
+    </div>
+    <div class="row" style="margin-bottom:0">
+      <div class="col"><button type="button" class="btn-green" onclick="toggleBox('addFaultBox')">+ 1 Falha</button></div>
+      <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('batchBox')">Importar Lote</button></div>
+      <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('backupBox')">Backup</button></div>
+    </div>
+    <div id="addFaultBox" class="panel-box">
+      <div class="row">
+        <div class="col"><label>Marca ou Maquina</label><input id="nfBrand" type="text" value="Propria"></div>
+        <div class="col"><label>Codigo</label><input id="nfCode" type="text" placeholder="Ex: E-04"></div>
+      </div>
+      <label>Titulo da Falha</label><input id="nfTitle" type="text" placeholder="Ex: Falha sensor" style="margin-bottom:8px">
+      <label>Solucao / Checklist</label><textarea id="nfDesc" rows="2" placeholder="O que verificar..."></textarea>
+      <button type="button" class="btn" onclick="saveNewFault()">Salvar Falha</button>
+    </div>
+    <div id="batchBox" class="panel-box">
+      <label>Formato: <strong>Marca | Codigo | Titulo | Solucao</strong></label>
+      <textarea id="batchInput" rows="4" placeholder="Embaladora | A01 | Porta Aberta | Checar sensor S1"></textarea>
+      <button type="button" class="btn" onclick="importBatch()">Importar Todas</button>
+    </div>
+    <div id="backupBox" class="panel-box">
+      <div class="row" style="margin-bottom:0">
+        <div class="col"><button type="button" class="btn" onclick="exportBackup()">Baixar Backup</button></div>
+        <div class="col"><button type="button" class="btn-gray" onclick="document.getElementById('fileImp').click()">Restaurar</button><input type="file" id="fileImp" accept=".json" style="display:none" onchange="importFile(event)"></div>
+      </div>
+    </div>
+  </div>
+  <div id="fList"></div>
+</div>
+</main>
+<nav>
+  <button type="button" class="active" onclick="go('analog',this)">Analógica</button>
+  <button type="button" onclick="go('modbus',this)">Modbus</button>
+  <button type="button" onclick="go('elec',this)">Elétrica</button>
+  <button type="button" onclick="go('pins',this)">Pinagem</button>
+  <button type="button" onclick="go('faults',this)">Falhas</button>
+</nav>
 <script>
 function go(t,b){document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active');});document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('active');});document.getElementById('tab-'+t).classList.add('active');b.classList.add('active');}
 function setP(a,b){document.getElementById('rMin').value=a;document.getElementById('rMax').value=b;document.getElementById('rVal').value=(a+b)/2;cAn();}
