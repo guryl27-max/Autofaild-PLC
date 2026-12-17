@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f172a">
-<title>AutoField v1.5 - PLC & IHM</title>
+<title>AutoField v1.6 - PLC & IHM</title>
 <link rel="manifest" href="manifest.json">
 <style>
 body { background: #0f172a; color: #f8fafc; font-family: sans-serif; margin: 0; padding-bottom: 78px; }
@@ -36,6 +36,16 @@ button.preset { background: #334155; color: #fff; border: none; padding: 7px 9px
 .dip-sw.on .dip-knob { background: #22c55e; transform: translateY(-22px); }
 .dip-sw:not(.on) .dip-knob { transform: translateY(22px); }
 .dip-lbl { font-size: 10px; color: #fecaca; font-weight: bold; }
+.pin-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.pin-table th { background: #0f172a; color: #38bdf8; text-align: left; padding: 8px; border-bottom: 2px solid #334155; }
+.pin-table td { padding: 8px; border-bottom: 1px solid #334155; }
+.pin-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-family: monospace; font-size: 12px; }
+.p-pos { background: #7f1d1d; color: #fecaca; }
+.p-neg { background: #14532d; color: #bbf7d0; }
+.p-gnd { background: #334155; color: #e2e8f0; }
+.p-tx { background: #1e3a8a; color: #bfdbfe; }
+.p-rx { background: #713f12; color: #fef08a; }
+.tip-box { background: #0b1120; border-left: 3px solid #f59e0b; padding: 10px; font-size: 12px; color: #fde68a; margin-top: 10px; border-radius: 4px; line-height: 1.4; }
 .fault { background: #273549; border-left: 4px solid #ef4444; padding: 12px; border-radius: 6px; margin-bottom: 10px; }
 .fault.custom { border-left-color: #22c55e; }
 .f-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
@@ -44,12 +54,12 @@ button.preset { background: #334155; color: #fff; border: none; padding: 7px 9px
 .f-body.open { display: block; }
 .panel-box { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #334155; }
 nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid #334155; display: flex; height: 62px; z-index: 20; }
-nav button { flex: 1; background: none; border: none; color: #94a3b8; font-weight: bold; font-size: 12px; cursor: pointer; padding: 4px; }
+nav button { flex: 1; background: none; border: none; color: #94a3b8; font-weight: bold; font-size: 11px; cursor: pointer; padding: 4px 2px; }
 nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 </style>
 </head>
 <body>
-<header>AutoField PLC / IHM <span>v1.5 Offline</span></header>
+<header>AutoField PLC / IHM <span>v1.6 Offline</span></header>
 <main>
 <div id="tab-analog" class="screen active">
   <div class="card">
@@ -108,6 +118,23 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
   </div>
 </div>
 
+<div id="tab-pins" class="screen">
+  <div class="card">
+    <div class="title">Guia de Pinagem & Cabos Industriais</div>
+    <label>Selecione o Equipamento / Padrao</label>
+    <select id="pinSelect" onchange="renderPins()">
+      <option value="dop_485">IHM Delta DOP-100 / DOP-B (RS-485 DB9)</option>
+      <option value="dop_232">IHM Delta DOP-100 / DOP-B (RS-232 DB9)</option>
+      <option value="pb_db9">Profibus DP / RS-485 DB9 (Siemens / LS)</option>
+      <option value="rj45_485">RS-485 RJ45 Padrao (WEG / Schneider / Delta)</option>
+      <option value="pc_232">RS-232 DB9 Padrao PC (Null Modem Cruzado)</option>
+    </select>
+    <div id="pinDiagram" style="margin-top:12px;"></div>
+    <table class="pin-table" id="pinTable"></table>
+    <div class="tip-box" id="pinTip"></div>
+  </div>
+</div>
+
 <div id="tab-faults" class="screen">
   <div class="card">
     <div class="row">
@@ -119,7 +146,6 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
       <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('batchBox')">Importar Lote</button></div>
       <div class="col"><button type="button" class="btn-gray" onclick="toggleBox('backupBox')">Backup</button></div>
     </div>
-
     <div id="addFaultBox" class="panel-box">
       <div class="row">
         <div class="col"><label>Marca ou Maquina</label><input id="nfBrand" type="text" placeholder="Ex: Extrusora 01, WEG" value="Propria"></div>
@@ -129,13 +155,11 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
       <label>Solucao / Checklist</label><textarea id="nfDesc" rows="2" placeholder="O que verificar..."></textarea>
       <button type="button" class="btn" onclick="saveNewFault()">Salvar Falha</button>
     </div>
-
     <div id="batchBox" class="panel-box">
       <label>Cole varias linhas (1 por linha) no formato: <strong>Marca | Codigo | Titulo | Solucao</strong> ou cole um JSON:</label>
-      <textarea id="batchInput" rows="4" placeholder="Exemplo:&#10;Embaladora | A01 | Porta Aberta | Checar sensor magnetico S1&#10;Embaladora | A02 | Falha Temperatura | Conferir SSR e termopar J"></textarea>
+      <textarea id="batchInput" rows="4" placeholder="Embaladora | A01 | Porta Aberta | Checar sensor S1"></textarea>
       <button type="button" class="btn" onclick="importBatch()">Importar Todas de Uma Vez</button>
     </div>
-
     <div id="backupBox" class="panel-box">
       <div class="row" style="margin-bottom:0">
         <div class="col"><button type="button" class="btn" onclick="exportBackup()">Baixar Backup (.json)</button></div>
@@ -149,7 +173,8 @@ nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 <nav>
   <button type="button" class="active" onclick="go('analog',this)">Analógica</button>
   <button type="button" onclick="go('modbus',this)">Modbus</button>
-  <button type="button" onclick="go('elec',this)">Elétrica/DIP</button>
+  <button type="button" onclick="go('elec',this)">Elétrica</button>
+  <button type="button" onclick="go('pins',this)">Pinagem</button>
   <button type="button" onclick="go('faults',this)">Falhas</button>
 </nav>
 <script>
@@ -163,6 +188,14 @@ function cMb(){var x=Math.max(0,Math.min(65535,parseInt(document.getElementById(
 function rBits(v){var g=document.getElementById('bGrid');g.innerHTML='';for(var i=15;i>=0;i--){(function(b){var on=(v&(1<<b))!==0,el=document.createElement('div');el.className='bit'+(on?' on':'');el.innerText='B'+b+'\n'+(on?'1':'0');el.onclick=function(){document.getElementById('rg1').value=v^(1<<b);cMb();};g.appendChild(el);})(i);}}
 function cMot(){var p=parseFloat(document.getElementById('mPot').value)||0,u=document.getElementById('mUnit').value,v=parseFloat(document.getElementById('mVolt').value)||380;var kw=(u==='cv')?p*0.7355:p;var inorm=(kw*1000)/(1.732*v*0.86*0.85);var dj=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250].find(function(x){return x>=inorm*1.15;})||'>250';var cb=inorm<=15?'2.5 mm²':inorm<=21?'4 mm²':inorm<=28?'6 mm²':inorm<=36?'10 mm²':inorm<=50?'16 mm²':inorm<=68?'25 mm²':inorm<=89?'35 mm²':'50+ mm²';document.getElementById('motRes').innerText=inorm.toFixed(1)+' A';document.getElementById('motSub').innerText='Disjuntor est.: '+dj+' A | Cabo ref.: '+cb;}
 function setDipFromAddr(){var val=Math.max(0,Math.min(255,parseInt(document.getElementById('dipAddr').value,10)||0));document.getElementById('dipHex').value='0x'+val.toString(16).padStart(2,'0').toUpperCase();var bank=document.getElementById('dipBank');bank.innerHTML='';for(var i=0;i<8;i++){(function(bit){var on=(val&(1<<bit))!==0,sw=document.createElement('div');sw.className='dip-sw'+(on?' on':'');var t=document.createElement('span');t.className='dip-lbl';t.innerText='ON';var k=document.createElement('div');k.className='dip-knob';var b=document.createElement('span');b.className='dip-lbl';b.innerText=(bit+1)+'('+(1<<bit)+')';sw.appendChild(t);sw.appendChild(k);sw.appendChild(b);sw.onclick=function(){document.getElementById('dipAddr').value=val^(1<<bit);setDipFromAddr();};bank.appendChild(sw);})(i);}}
+var pinData={
+  dop_485:{rows:[['Pino 1 (COM1) / Pino 4 (COM2)','D+ (Data+)','p-pos','Ligar no D+ / A+ do CLP ou Inversor'],['Pino 6 (COM1) / Pino 9 (COM2)','D- (Data-)','p-neg','Ligar no D- / B- do CLP ou Inversor'],['Pino 5','GND (SG)','p-gnd','Referencia de sinal (malha)']],tip:'Atencao na IHM Delta DOP: os pinos mudam entre COM1 (1 e 6) e COM2 (4 e 9). Sempre confira qual porta esta configurada no DOPSoft!'},
+  dop_232:{rows:[['Pino 2','RXD (Recebe)','p-rx','Ligar no TXD do CLP'],['Pino 3','TXD (Envia)','p-tx','Ligar no RXD do CLP'],['Pino 5','GND (SG)','p-gnd','Ligar no GND do CLP']],tip:'Para ligar IHM Delta DOP em CLP Delta DVP via RS-232 (Mini-DIN 8 pinos): Pino 2 DOP vai no Pino 5 DVP; Pino 3 DOP vai no Pino 4 DVP; Pino 5 DOP vai no Pino 8 DVP.'},
+  pb_db9:{rows:[['Pino 3','RxD/TxD-P (B / Vermelho)','p-pos','Sinal Positivo (+)'],['Pino 8','RxD/TxD-N (A / Verde)','p-neg','Sinal Negativo (-)'],['Pino 5','DGND','p-gnd','Terra de referencia (opcional)'],['Pino 6','VP (+5V)','p-tx','Alimentacao para resistor terminador']],tip:'Padrao Siemens/Profibus: o fio VERDE e o A (Pino 8) e o fio VERMELHO e o B (Pino 3). Nas extremidades da rede, deixe a chave terminadora em ON.'},
+  rj45_485:{rows:[['Pino 4 (Azul)','D- / B-','p-neg','Sinal Negativo (padrao Modbus RJ45)'],['Pino 5 (Azul/Branco)','D+ / A+','p-pos','Sinal Positivo (padrao Modbus RJ45)'],['Pino 8 (Marrom)','GND','p-gnd','Terra de referencia']],tip:'Padrao muito usado em inversores WEG (CFW500/300), Schneider e Delta (SG+/SG- nos pinos 4 e 5). Se nao comunicar, inverta apenas os pinos 4 e 5.'},
+  pc_232:{rows:[['Pino 2 <-> Pino 3','RXD <-> TXD','p-rx','Cruzado (TX de um lado entra no RX do outro)'],['Pino 3 <-> Pino 2','TXD <-> RXD','p-tx','Cruzado'],['Pino 5 <-> Pino 5','GND <-> GND','p-gnd','Direto (terra comum)']],tip:'Cabo Null Modem classico para comunicacao serial ponto a ponto entre dois equipamentos DTE.'}
+};
+function renderPins(){var k=document.getElementById('pinSelect').value,d=pinData[k],tb=document.getElementById('pinTable');tb.innerHTML='<tr><th>Pino</th><th>Sinal</th><th>Conexao</th></tr>';d.rows.forEach(function(r){var tr=document.createElement('tr');var td1=document.createElement('td');td1.innerText=r[0];var td2=document.createElement('td');var sp=document.createElement('span');sp.className='pin-badge '+r[2];sp.innerText=r[1];td2.appendChild(sp);var td3=document.createElement('td');td3.innerText=r[3];tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tb.appendChild(tr);});document.getElementById('pinTip').innerText=d.tip;}
 var baseDb=[
 {id:'w70',b:'WEG',c:'F0070',t:'Sobrecorrente / Curto na Saida',d:'Checar curto U-V-W ou terra, isolacao do motor e aumentar rampa P0100.',p:'P0100, P0135, P0156'},
 {id:'w21',b:'WEG',c:'F0021',t:'Subtensao Barramento CC',d:'Medir fases L1-L2-L3 na entrada durante partida e conferir tensao nominal em P0296.',p:'P0296, P0004'},
@@ -176,63 +209,3 @@ function getAllFaults(){var custom=JSON.parse(localStorage.getItem('custom_fault
 function toggleBox(id){['addFaultBox','batchBox','backupBox'].forEach(function(x){var el=document.getElementById(x);el.style.display=(x===id&&el.style.display!=='block')?'block':'none';});}
 function updateBrandSelect(){var sel=document.getElementById('bFilter'),cur=sel.value,brands={};getAllFaults().forEach(function(x){brands[x.b]=true;});sel.innerHTML='<option value="ALL">Todas as Marcas/Maquinas</option>';Object.keys(brands).sort().forEach(function(b){var opt=document.createElement('option');opt.value=b;opt.innerText=b;if(b===cur)opt.selected=true;sel.appendChild(opt);});}
 function saveNewFault(){var b=document.getElementById('nfBrand').value.trim()||'Propria',c=document.getElementById('nfCode').value.trim(),t=document.getElementById('nfTitle').value.trim(),d=document.getElementById('nfDesc').value.trim();if(!c||!t){alert('Preencha Codigo e Titulo.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]');custom.unshift({id:'cust_'+Date.now(),b:b,c:c,t:t,d:d||'Sem descricao.',p:'Personalizada',isCustom:true});localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('nfCode').value='';document.getElementById('nfTitle').value='';document.getElementById('nfDesc').value='';toggleBox('addFaultBox');updateBrandSelect();rFl();}
-function importBatch(){var raw=document.getElementById('batchInput').value.trim();if(!raw){alert('Cole os dados primeiro.');return;}var custom=JSON.parse(localStorage.getItem('custom_faults')||'[]'),added=0;if(raw.startsWith('[')){try{var arr=JSON.parse(raw);arr.forEach(function(it,idx){if(it.c&&it.t){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:it.b||'Importada',c:it.c,t:it.t,d:it.d||'',p:it.p||'Lote',isCustom:true});added++;}});}catch(e){alert('JSON invalido.');return;}}else{raw.split('\n').forEach(function(line,idx){var parts=line.split('|').map(function(s){return s.trim();});if(parts.length>=3&&parts[1]&&parts[2]){custom.unshift({id:'imp_'+Date.now()+'_'+idx,b:parts[0]||'Importada',c:parts[1],t:parts[2],d:parts[3]||'',p:parts[4]||'Lote',isCustom:true});added++;}});}localStorage.setItem('custom_faults',JSON.stringify(custom));document.getElementById('batchInput').value='';toggleBox('batchBox');updateBrandSelect();rFl();alert(added+' falhas importadas com sucesso!');}
-function exportBackup(){var notes={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.startsWith('n_'))notes[k]=localStorage.getItem(k);}var data={custom_faults:JSON.parse(localStorage.getItem('custom_faults')||'[]'),notes:notes};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='autofield-backup.json';a.click();}
-function importFile(ev){var file=ev.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(data.custom_faults)localStorage.setItem('custom_faults',JSON.stringify(data.custom_faults));if(data.notes)Object.keys(data.notes).forEach(function(k){localStorage.setItem(k,data.notes[k]);});updateBrandSelect();rFl();alert('Backup restaurado com sucesso!');}catch(err){alert('Arquivo de backup invalido.');}};reader.readAsText(file);}
-function rFl() {
-  var br = document.getElementById('bFilter').value;
-  var q = document.getElementById('fSearch').value.toLowerCase();
-  var l = document.getElementById('fList');
-  l.innerHTML = '';
-  getAllFaults().filter(function(x) {
-    return (br === 'ALL' || x.b === br) && (x.c + ' ' + x.t + ' ' + x.d).toLowerCase().indexOf(q) !== -1;
-  }).forEach(function(x) {
-    var d = document.createElement('div');
-    d.className = 'fault' + (x.isCustom ? ' custom' : '');
-    var head = document.createElement('div');
-    head.className = 'f-head';
-    var tEl = document.createElement('strong');
-    tEl.innerText = x.c + ' - ' + x.t;
-    var bEl = document.createElement('span');
-    bEl.className = 'f-badge';
-    bEl.innerText = x.b + ' ▼';
-    head.appendChild(tEl);
-    head.appendChild(bEl);
-    var body = document.createElement('div');
-    body.className = 'f-body';
-    var p1 = document.createElement('p');
-    p1.innerText = x.d;
-    var p2 = document.createElement('p');
-    p2.style.color = '#a5f3fc';
-    p2.style.marginTop = '6px';
-    p2.innerText = 'Parametros: ' + x.p;
-    var lbl = document.createElement('label');
-    lbl.style.marginTop = '8px';
-    lbl.innerText = 'Minhas Notas (salvo no aparelho):';
-    var ta = document.createElement('textarea');
-    ta.rows = 2;
-    ta.placeholder = 'Anote seu macete aqui...';
-    ta.value = localStorage.getItem('n_' + x.id) || '';
-    ta.oninput = function() { localStorage.setItem('n_' + x.id, ta.value); };
-    body.appendChild(p1);
-    body.appendChild(p2);
-    body.appendChild(lbl);
-    body.appendChild(ta);
-    head.onclick = function() { body.classList.toggle('open'); };
-    d.appendChild(head);
-    d.appendChild(body);
-    l.appendChild(d);
-  });
-}
-cAn();
-cMb();
-cMot();
-setDipFromAddr();
-updateBrandSelect();
-rFl();
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
-}
-</script>
-</body>
-</html>
